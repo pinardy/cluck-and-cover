@@ -1,28 +1,21 @@
 # 🐔 Cluck & Cover
 
+[![Deploy](https://github.com/pinardy/cluck-and-cover/actions/workflows/deploy.yml/badge.svg)](https://github.com/pinardy/cluck-and-cover/actions/workflows/deploy.yml)
+
+**▶️ Play it at [pinardy.github.io/cluck-and-cover](https://pinardy.github.io/cluck-and-cover/)**
+
 A turn-based barnyard artillery game in the spirit of Gunbound and Worms. Squads of chickens take turns lobbing eggs across ground that every blast digs into. Knock the other squad out, or knock them into the pond.
 
 The birds and their art come from [Pecking Order](https://github.com/pinardy/pecking-order).
 
 ## ✨ Core features
 
-- 🥚 **Eleven birds**, each with a plain egg plus a signature shot of its own: mines, bouncing golden eggs, burrowing darts, prize pumpkins and more.
-- 🗺️ **Ten battlefields**, generated fresh from a seed each time, from duck-pond islands to a steel grain silo.
-- 💥 **Ground you can dig.** Every blast carves the terrain, and wind, water and falls all matter.
-- 🤝 **Team play:** follow up on a squadmate's hit for a combo, and even a near miss shoves and builds fury.
-- 🌊 **A tense finish:** once the water starts rising, the wind and the crate drops pick up.
-- 🎒 **Items and close range:** wing boost, nest, plank and twine, plus peck, kick and brace.
-- 🔥 **Living fields:** fire that spreads, tides, rolling bales, windmills, springboards and farm events.
-- 🤖 **A CPU opponent** that tests hundreds of throws before choosing one, with reckless, careful and trickster personalities, and a level that adapts to you.
-- 📈 **Your flock:** birds gain levels and choose perks as they go.
-- 💾 **Pick up where you left off:** a battle left part way is kept for later: quick battles, the campaign, survival, the long road and golf.
-- 📊 **Stats:** each bird's win rate, damage, knockouts and favourite shot, and your recent battles.
-- 🎓 **Tutorial and advanced lessons** (near misses, the slingshot, close-ups and fog included), plus one-time tips the first time something new happens.
-- 🖼️ **A front page of pictures:** today's field, four tiles and a row of small buttons. More ways to play keeps every mode in tabs, each with its own picture; ones not open yet wear a padlock until you've played a couple of battles (or open them all at once).
-- 🎯 **Aim guide:** an optional line showing the first stretch of each throw, on by default against an easy CPU.
-- 🏹 **Slingshot aiming, minimap and close-ups:** pull back and let go to throw, see the whole field at a glance, and hold on any bird to inspect it.
-- 🌫️ **Fog and snow:** fog hides distant birds until something gives them away; snow slowly builds up the ground. Both turn up in the daily field, the long road and the campaign.
-- 🔁 **Second signature shots** that birds unlock as they level up.
+- 🥚 **Eleven birds**, each with a plain egg and a signature shot (a second one unlocks as they level up).
+- 🗺️ **Ten seeded battlefields** with ground that every blast digs into, plus wind, water, fire, fog and snow.
+- 🤝 **Team play:** combos, shoves and fury, with items and close-range moves like peck, kick and brace.
+- 🤖 **A CPU opponent** with three personalities and a level that adapts to you.
+- 📈 **Progress:** birds level up and pick perks, stats track every battle, and unfinished battles are saved.
+- 🎓 **Tutorial and lessons**, an optional aim guide, slingshot aiming, a minimap and close-ups.
 
 ## 🎮 Ways to play
 
@@ -69,6 +62,8 @@ npm test        # engine tests
 npm run unused  # flags files, exports and packages nothing uses
 npm run build   # single-file build in dist/
 ```
+
+Every push to `main` runs the tests, builds, and deploys `dist/` to GitHub Pages (`.github/workflows/deploy.yml`). Pull requests run the same checks without deploying.
 
 | Folder | What it is |
 |---|---|
