@@ -1,0 +1,305 @@
+/* The title's menu, as pictures: today's field, four tiles, a row of small round buttons; and
+   More ways to play as tabs of picture tiles, each opening a card with a Play button. */
+
+.title-panel {
+  gap: 0.85rem;
+}
+
+/* The one big button: the tutorial for somebody new, or picking up where they left off. */
+.title .big.lead {
+  width: min(100%, 19rem);
+}
+.title .big.tutorial {
+  color: var(--cream);
+  background: var(--leaf);
+  box-shadow: 0 3px 0 var(--leaf-deep);
+}
+.title .big.tutorial:active {
+  box-shadow: 0 1px 0 var(--leaf-deep);
+}
+
+/* Today's field: its picture, its name and weather, and how it went. */
+button.daily-card {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  width: min(100%, 19rem);
+  padding: 0.45rem 0.9rem 0.45rem 0.45rem;
+  border-radius: 18px;
+  text-align: left;
+  color: var(--cream);
+  background: rgba(43, 26, 18, 0.66);
+  box-shadow: inset 0 0 0 2px rgba(255, 246, 227, 0.22);
+}
+button.daily-card.fresh {
+  box-shadow: inset 0 0 0 2px var(--straw), 0 0 0 4px rgba(240, 194, 79, 0.18);
+}
+button.daily-card canvas {
+  flex: none;
+  width: 6.4rem !important;
+  height: 3.2rem !important;
+  border-radius: 12px;
+}
+.daily-card > span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.daily-card small {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--straw);
+}
+.daily-card strong {
+  font-size: 1.1rem;
+  line-height: 1.2;
+}
+.daily-meta {
+  font-size: 0.85rem;
+  font-weight: 500;
+  opacity: 0.9;
+}
+
+/* The four ways in: a picture and a name, progress as a badge in the corner. */
+.mode-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+  width: min(100%, 19rem);
+}
+button.mode-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 6.4rem;
+  padding: 0.7rem 0.5rem 0.6rem;
+  border-radius: 18px;
+  font-size: 1rem;
+  line-height: 1.15;
+  color: var(--cream);
+  background: rgba(43, 26, 18, 0.66);
+  box-shadow: inset 0 0 0 2px rgba(255, 246, 227, 0.22);
+}
+button.mode-tile:hover,
+button.daily-card:hover {
+  box-shadow: inset 0 0 0 2px var(--straw);
+}
+.mode-tile .badge,
+.more-item .badge {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+  margin: 0;
+}
+.daily-meta .badge {
+  margin-left: 0.4rem;
+}
+
+.mode-icon {
+  display: block;
+  flex: none;
+  color: var(--cream);
+}
+/* A bird for a picture: its head and shoulders, in a round frame. */
+.bird-icon {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+  background: rgba(255, 246, 227, 0.12);
+}
+/* Drawn larger than the frame and lifted, so the body and head fill it rather than the feet. */
+.bird-icon canvas {
+  transform: translateY(-6%);
+}
+
+/* Learn, and small round buttons for the rest. */
+.title-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+}
+.title-tools .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: rgba(43, 26, 18, 0.6);
+}
+button.round-icon {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  color: var(--cream);
+  background: rgba(43, 26, 18, 0.6);
+  box-shadow: inset 0 0 0 2px rgba(255, 246, 227, 0.35);
+}
+.learn-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  width: min(100%, 22rem);
+}
+
+/* A phone on its side: everything in one row under the name. */
+@media (max-height: 520px) {
+  .title-panel {
+    flex-flow: row wrap;
+    justify-content: center;
+    align-content: center;
+  }
+  .title-panel > .wordmark,
+  .title-panel > .strap,
+  .title-panel > .title-tools,
+  .title-panel > .fine {
+    flex: 0 0 100%;
+  }
+  .title .big.lead {
+    width: auto;
+    flex: 1 1 12rem;
+    max-width: 16rem;
+  }
+  button.daily-card {
+    width: auto;
+    flex: 0 1 17rem;
+    padding-right: 0.7rem;
+  }
+  button.daily-card canvas {
+    width: 4.8rem !important;
+    height: 2.4rem !important;
+  }
+  .daily-card strong {
+    font-size: 0.98rem;
+  }
+  .mode-tiles {
+    width: auto;
+    flex: 1 1 22rem;
+    max-width: 30rem;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  button.mode-tile {
+    min-height: 4.6rem;
+    padding: 0.45rem 0.3rem;
+    font-size: 0.85rem;
+  }
+  button.mode-tile .mode-icon {
+    width: 30px;
+    height: 30px;
+  }
+}
+
+/* More ways to play. */
+.card.more {
+  width: min(100%, 40rem);
+}
+.more-tabs {
+  display: flex;
+  gap: 0.35rem;
+}
+.more-tabs .chip {
+  flex: 1;
+  padding-inline: 0.5em;
+}
+.more-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+@media (max-width: 560px) {
+  .more-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+button.more-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+  padding: 0.75rem 0.35rem 0.6rem;
+  border-radius: 16px;
+  text-align: center;
+  color: var(--cream);
+  background: var(--panel);
+  box-shadow: inset 0 0 0 2px rgba(255, 246, 227, 0.14);
+}
+button.more-item:hover {
+  box-shadow: inset 0 0 0 2px var(--straw);
+}
+button.more-item strong {
+  font-size: 0.95rem;
+  line-height: 1.15;
+  color: var(--straw);
+}
+button.more-item small {
+  font-size: 0.74rem;
+  font-weight: 500;
+  line-height: 1.2;
+  opacity: 0.8;
+}
+.more-pic {
+  position: relative;
+}
+/* Not open yet: the picture greyed, with a padlock on it. */
+.more-item.locked .more-pic > .mode-icon {
+  opacity: 0.35;
+  filter: grayscale(1);
+}
+.more-item.locked strong,
+.more-item.locked small {
+  opacity: 0.6;
+}
+.more-pic .lock {
+  position: absolute;
+  right: -0.45rem;
+  bottom: -0.3rem;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  color: var(--ink);
+  background: var(--cream);
+}
+.more-pic .lock .mode-icon {
+  color: var(--ink);
+}
+
+/* One way to play, close up: what it is, and Play. */
+.mode-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.mode-card > .link {
+  align-self: flex-start;
+  padding-left: 0;
+}
+.mode-card-head {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+.mode-card h3 {
+  margin: 0;
+  font-size: 1.4rem;
+  color: var(--straw);
+}
+.mode-card p {
+  margin: 0;
+  line-height: 1.45;
+}
+.mode-card .big {
+  align-self: flex-start;
+  min-width: 9rem;
+  align-items: center;
+}

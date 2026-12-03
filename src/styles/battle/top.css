@@ -1,0 +1,491 @@
+/* The bar over the top of the field: health, the clock and wind, whose turn it is, the minimap, a bird's card, and the online bits. */
+
+/* Health, clock and wind. */
+.topbar {
+  position: absolute;
+  inset: 0 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
+  grid-template-areas: "left middle right pause";
+  align-items: start;
+  gap: 0.6rem;
+  padding: 0.55rem 0.7rem 1.4rem;
+  background: linear-gradient(to bottom, rgba(43, 26, 18, 0.62), rgba(43, 26, 18, 0));
+  pointer-events: none;
+}
+
+.squad {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.squad-0 {
+  grid-area: left;
+}
+.squad-1 {
+  grid-area: right;
+  text-align: right;
+}
+
+.squad-name {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+  color: var(--team);
+  text-shadow: 0 2px 0 var(--ink);
+  white-space: nowrap;
+}
+.squad-1 .squad-name {
+  flex-direction: row-reverse;
+}
+
+.pips {
+  display: flex;
+  gap: 0.25rem;
+}
+.pips i {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  background: rgba(43, 26, 18, 0.7);
+  box-shadow: inset 0 0 0 2px var(--team);
+}
+.pips i.fit {
+  background: var(--team);
+}
+.pips i.up {
+  outline: 2px solid var(--cream);
+  outline-offset: 1px;
+}
+
+.bar {
+  height: 0.8rem;
+  border-radius: 999px;
+  background: rgba(43, 26, 18, 0.75);
+  box-shadow: 0 0 0 2px var(--ink);
+  overflow: hidden;
+}
+.bar div {
+  height: 100%;
+  background: var(--team);
+  transform-origin: left;
+  transition: transform 0.4s ease;
+}
+.squad-1 .bar div {
+  transform-origin: right;
+}
+
+.middle {
+  grid-area: middle;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.clock {
+  display: grid;
+  place-items: center;
+  width: 2.7rem;
+  height: 2.7rem;
+  border-radius: 50%;
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--ink);
+  box-shadow: 0 0 0 2px rgba(255, 246, 227, 0.25);
+}
+.clock[data-low] {
+  background: var(--barn);
+}
+
+.wind {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-shadow: 0 2px 0 var(--ink);
+}
+.wind path {
+  stroke: rgba(43, 26, 18, 0.55);
+}
+.wind path.on {
+  stroke: var(--cream);
+}
+
+button.round {
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  padding: 0;
+  font-size: 1.3rem;
+  line-height: 1;
+  color: var(--cream);
+  background: rgba(43, 26, 18, 0.78);
+  box-shadow: inset 0 0 0 2px rgba(255, 246, 227, 0.25);
+  pointer-events: auto;
+}
+button.round svg {
+  fill: currentColor;
+  stroke: currentColor;
+}
+.pause {
+  grid-area: pause;
+}
+
+.side {
+  position: absolute;
+  right: 0.7rem;
+  top: 5.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+/* Whose turn it is, and who has just left. */
+.banner {
+  position: absolute;
+  top: 24%;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: max-content;
+  max-width: 92%;
+  text-align: center;
+  pointer-events: none;
+  animation: banner 1.9s ease both;
+}
+.banner strong {
+  font-size: clamp(1.7rem, 7vw, 2.8rem);
+  line-height: 1.05;
+  color: var(--team);
+  text-shadow: 0 0.08em 0 var(--ink), 0 0 0.6em rgba(43, 26, 18, 0.6);
+}
+.banner span {
+  font-weight: 600;
+  text-shadow: 0 2px 0 var(--ink);
+}
+@keyframes banner {
+  0% {
+    opacity: 0;
+    transform: translateX(-50%) scale(0.7);
+  }
+  12%,
+  78% {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-50%) scale(1.04);
+  }
+}
+
+.notice {
+  position: absolute;
+  top: 5.6rem;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 7rem);
+  padding: 0.35rem 0.9rem;
+  border-radius: 999px;
+  font-size: 0.88rem;
+  text-align: center;
+  background: var(--ink);
+  pointer-events: none;
+}
+
+/* Under the weight rule: who is up, and who comes after. */
+.queue {
+  position: absolute;
+  top: 6.1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+.queue li {
+  padding: 0.12rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  color: var(--team);
+  background: rgba(43, 26, 18, 0.8);
+  white-space: nowrap;
+}
+.queue li:first-child {
+  box-shadow: inset 0 0 0 2px var(--team);
+}
+.queue li + li::before {
+  content: "";
+}
+.battle:has(.queue) .notice {
+  top: 7.9rem;
+}
+@media (max-height: 460px) {
+  .queue {
+    top: 4.9rem;
+  }
+}
+
+/* Up to four squads: odd ones down the left, even ones down the right. */
+.squad-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+.squad-col-0 {
+  grid-area: left;
+}
+.squad-col-1 {
+  grid-area: right;
+}
+.squad-col .squad-0,
+.squad-col .squad-1 {
+  grid-area: auto;
+}
+.topbar[data-squads="3"] .squad-name,
+.topbar[data-squads="4"] .squad-name {
+  font-size: 0.82rem;
+}
+.topbar[data-squads="3"] .bar,
+.topbar[data-squads="4"] .bar {
+  height: 0.55rem;
+}
+
+/* Online: what the connection is up to. */
+.notice.net-tag {
+  top: 8.4rem;
+  background: var(--leaf-deep);
+}
+
+/* Three or four squads: all in one even row across the top, the clock and wind beneath. */
+.topbar[data-squads="3"],
+.topbar[data-squads="4"] {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "row pause" "middle middle";
+  row-gap: 0.2rem;
+}
+.squad-row {
+  grid-area: row;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 0.6rem;
+  min-width: 0;
+}
+.topbar[data-squads="3"] .middle,
+.topbar[data-squads="4"] .middle {
+  flex-direction: row;
+  justify-content: center;
+  gap: 0.7rem;
+}
+.topbar[data-squads="3"] .clock,
+.topbar[data-squads="4"] .clock {
+  width: 2.2rem;
+  height: 2.2rem;
+  font-size: 1rem;
+}
+@media (max-width: 560px) {
+  .squad-row {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-columns: auto;
+    row-gap: 0.3rem;
+  }
+}
+.mode-tag {
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--ink);
+  background: var(--straw);
+}
+
+/* Online: quick messages. */
+.emote-button svg {
+  fill: currentColor;
+}
+.emote-pick {
+  position: absolute;
+  right: 3.8rem;
+  top: 5.6rem;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.3rem;
+}
+.emote-bubble {
+  position: absolute;
+  top: 6.2rem;
+  z-index: 7;
+  display: flex;
+  flex-direction: column;
+  max-width: 14rem;
+  padding: 0.45rem 0.9rem 0.55rem;
+  border-radius: 16px;
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--ink);
+  background: var(--cream);
+  box-shadow: 0 0 0 3px var(--team), 0 6px 16px rgba(20, 8, 2, 0.4);
+  animation: bubble-in 0.25s ease-out, bubble-out 0.4s ease-in 2.8s forwards;
+}
+.emote-bubble small {
+  font-size: 0.7rem;
+  color: var(--team);
+  filter: brightness(0.7);
+}
+.emote-bubble[data-side="left"] {
+  left: 0.9rem;
+}
+.emote-bubble[data-side="right"] {
+  right: 4.2rem;
+}
+@keyframes bubble-in {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+@keyframes bubble-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Team battles: which side each squad is on. */
+.side-tag {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.05rem;
+  height: 1.05rem;
+  margin-right: 0.25rem;
+  border-radius: 5px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: var(--ink);
+  background: var(--cream);
+}
+
+/* Practice: its own little toolbar under the top bar. */
+.practice-bar {
+  position: absolute;
+  top: 5.2rem;
+  left: 50%;
+  z-index: 6;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem;
+  width: max-content;
+  max-width: calc(100% - 7rem);
+  transform: translateX(-50%);
+}
+@media (max-width: 640px) {
+  .practice-bar {
+    top: 8.4rem;
+    left: 0.7rem;
+    max-width: calc(100% - 5.2rem);
+    justify-content: flex-start;
+    transform: none;
+  }
+  .practice-bar .chip {
+    padding: 0.2rem 0.55rem;
+    font-size: 0.74rem;
+  }
+}
+
+/* The minimap: the whole field, small, under the wind. Tap to look there. */
+.minimap {
+  display: block;
+  width: 8.5rem;
+  height: 2.4rem;
+  margin-top: 0.25rem;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 246, 227, 0.3);
+  cursor: pointer;
+  touch-action: none;
+  pointer-events: auto;
+}
+
+/* A bird close up: top left, under the squads, until closed. */
+.inspect {
+  position: absolute;
+  top: 5.4rem;
+  left: 0.75rem;
+  z-index: 6;
+  width: min(16rem, calc(100% - 1.5rem));
+  padding: 0.6rem 0.75rem 0.7rem;
+  border-radius: 14px;
+  color: var(--cream);
+  background: rgba(43, 26, 18, 0.92);
+  box-shadow: inset 0 0 0 2px var(--team), 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+.inspect header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.4rem;
+}
+.inspect header strong {
+  display: block;
+  font-size: 1.05rem;
+  color: var(--team);
+}
+.inspect header small {
+  font-size: 0.78rem;
+  opacity: 0.75;
+}
+.inspect .bar {
+  height: 0.5rem;
+  border-radius: 999px;
+  background: rgba(255, 246, 227, 0.15);
+  overflow: hidden;
+}
+.inspect .bar div {
+  height: 100%;
+  background: var(--team);
+  transform-origin: left;
+}
+.inspect-hp {
+  margin: 0.25rem 0 0.4rem;
+  font-size: 0.85rem;
+}
+.inspect-list {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0 0 0.35rem;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85rem;
+}
+.inspect-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.fury-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffd36b 0 40%, #ee8f3b 41% 100%);
+}
+.inspect-status {
+  color: var(--straw);
+  opacity: 1;
+}

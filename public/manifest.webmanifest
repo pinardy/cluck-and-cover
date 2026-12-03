@@ -1,0 +1,19 @@
+{
+  "name": "Cluck & Cover",
+  "short_name": "Cluck & Cover",
+  "id": "./",
+  "description": "A barnyard artillery game. Lob eggs, dig holes, and mind the pond.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#3f2316",
+  "theme_color": "#5a3421",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -1,0 +1,48 @@
+/* The battle's frame: the canvas filling the screen, keyboard keys, squad shapes and calmer motion. */
+
+/* The battle: a canvas filling the screen, with a bar of health and weather over the top of it
+   and a deck of buttons over the bottom. The bars let touches through wherever there is no button. */
+
+.battle {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.field {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.battle kbd,
+.sheet kbd {
+  font: 600 0.78em var(--font);
+}
+
+/* Shapes for squads, and less motion. */
+.squad-name .shape {
+  margin-right: 0.2rem;
+  font-size: 0.8em;
+}
+.battle[data-calm] *,
+.battle[data-calm] *::before,
+.battle[data-calm] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .battle *,
+  .battle *::before,
+  .battle *::after {
+    animation-iteration-count: 1 !important;
+  }
+}

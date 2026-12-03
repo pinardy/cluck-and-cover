@@ -1,0 +1,174 @@
+/* "Watch that again", and a replay inside a battle: its bar and its timeline. */
+
+/* "Watch that again": a chip that comes and goes after a turn worth seeing twice. */
+button.highlight {
+  position: absolute;
+  top: 5.4rem;
+  right: 0.8rem;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.9rem;
+  font-size: 0.9rem;
+  color: var(--cream);
+  background: var(--barn);
+  box-shadow: 0 3px 0 var(--barn-deep);
+  animation: highlight-in 0.35s ease-out, highlight-out 0.5s ease-in 5.5s forwards;
+}
+button.highlight svg {
+  fill: currentColor;
+}
+@keyframes highlight-in {
+  from {
+    opacity: 0;
+    transform: translateX(1rem);
+  }
+}
+@keyframes highlight-out {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+/* A replay inside a battle fills the screen over it. */
+.instant {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  background: var(--ink);
+}
+.instant > .battle {
+  flex: 1;
+}
+
+/* The replay's own bar, where the controls usually are. */
+.replay-bar {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.6rem 0.8rem max(0.6rem, env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(to top, rgba(43, 26, 18, 0.85), rgba(43, 26, 18, 0));
+}
+.replay-bar .chips {
+  display: flex;
+  gap: 0.3rem;
+}
+.replay-bar .rec {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 700;
+  color: var(--cream);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-size: 0.85rem;
+}
+.replay-bar .rec::before {
+  content: "";
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 50%;
+  background: #e2483a;
+  animation: rec-blink 1.4s steps(2, start) infinite;
+}
+@keyframes rec-blink {
+  to {
+    visibility: hidden;
+  }
+}
+.replay-bar .close {
+  margin-left: auto;
+}
+
+.result-note {
+  margin: 0;
+  padding: 0.5rem 0.8rem;
+  border-radius: 12px;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--straw);
+}
+
+/* The replay's timeline. */
+.replay-bar .turn-count {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--cream);
+  white-space: nowrap;
+}
+.scrub-wrap {
+  position: relative;
+  flex: 1 1 12rem;
+  min-width: 8rem;
+  display: flex;
+  align-items: center;
+}
+.scrub-wrap i {
+  position: absolute;
+  top: 50%;
+  width: 2px;
+  height: 0.9rem;
+  margin-top: -0.45rem;
+  background: rgba(255, 246, 227, 0.35);
+  pointer-events: none;
+}
+.scrub {
+  position: relative;
+  width: 100%;
+  accent-color: var(--straw);
+}
+.squad-row .squad {
+  grid-area: auto;
+  text-align: left;
+}
+.squad-row .squad-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex-direction: row;
+}
+.squad-row .bar div {
+  transform-origin: left;
+}
+@media (max-width: 560px) {
+  .battle:has(.topbar[data-squads="3"]) .queue,
+  .battle:has(.topbar[data-squads="4"]) .queue {
+    top: 7.6rem;
+  }
+  .battle:has(.topbar[data-squads="3"]) .queue li:nth-child(n + 4),
+  .battle:has(.topbar[data-squads="4"]) .queue li:nth-child(n + 4) {
+    display: none;
+  }
+}
+.battle[data-pad] button.key kbd {
+  top: -0.35rem;
+  right: -0.35rem;
+  min-width: 1.05rem;
+  height: 1.05rem;
+  font-size: 0.6rem;
+  box-shadow: 0 0 0 2px var(--cream);
+}
+@media (max-width: 560px) {
+  .pad-hint {
+    display: none;
+  }
+}
+
+/* On a phone the "Watch that again" chip sits on the left, under the notices, clear of both them and the zoom buttons. */
+@media (max-width: 640px) {
+  button.highlight {
+    top: 9.2rem;
+    right: auto;
+    left: 0.7rem;
+  }
+  .battle[data-left] button.highlight {
+    left: auto;
+    right: 0.7rem;
+  }
+}

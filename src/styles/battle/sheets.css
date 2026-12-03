@@ -1,0 +1,418 @@
+/* Sheets over the battle: paused, settings and their switches, the battle log, keys, and the result. */
+
+/* Sheets over the battle: paused, how to play, the result. */
+.sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: max(0.8rem, env(safe-area-inset-top, 0px)) 0.8rem max(0.8rem, env(safe-area-inset-bottom, 0px));
+  background: rgba(20, 8, 2, 0.6);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  width: min(100%, 21rem);
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 1.1rem 1.2rem 1.2rem;
+  border-radius: 22px;
+  background: var(--table);
+  box-shadow: 0 12px 30px rgba(20, 8, 2, 0.5);
+}
+.card h2 {
+  margin: 0;
+  color: var(--straw);
+}
+.card h3 {
+  margin: 0.7rem 0 0;
+  font-size: 1.05rem;
+  color: var(--straw);
+}
+.card p,
+.card ul,
+.card ol {
+  margin: 0;
+  line-height: 1.45;
+}
+.card ul,
+.card ol {
+  padding-left: 1.2rem;
+}
+.card li + li {
+  margin-top: 0.3rem;
+}
+
+.card.howto {
+  width: min(100%, 36rem);
+  overflow: hidden;
+}
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 0.3rem;
+}
+.sheet kbd {
+  display: inline-block;
+  min-width: 1.7em;
+  padding: 0.1em 0.45em;
+  border-radius: 6px;
+  text-align: center;
+  background: var(--ink);
+}
+.keys {
+  border-collapse: collapse;
+}
+.keys th {
+  padding: 0.2rem 1.2rem 0.2rem 0;
+  font-weight: 500;
+  text-align: left;
+}
+.shotlist {
+  list-style: none;
+  padding: 0 !important;
+}
+.shotlist li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+
+.card.result {
+  width: min(100%, 40rem);
+}
+.tally {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 0.8rem 1.4rem;
+}
+.tally table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.tally caption {
+  padding-bottom: 0.2rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+  text-align: left;
+  color: var(--team);
+}
+.tally thead th {
+  font-size: 0.76rem;
+  font-weight: 500;
+  opacity: 0.75;
+  text-align: right;
+}
+.tally thead th:first-child {
+  text-align: left;
+}
+.tally td {
+  text-align: right;
+}
+.tally tbody th {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 500;
+  text-align: left;
+}
+.tally tr.gone {
+  opacity: 0.6;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.actions .big {
+  flex: 1 1 8rem;
+  font-size: 1.05rem;
+}
+
+/* How to play: the table of keys. */
+.scroll-x {
+  overflow-x: auto;
+}
+.keys thead th {
+  padding: 0 1rem 0.3rem 0;
+  font-size: 0.8rem;
+  font-weight: 500;
+  text-align: left;
+  opacity: 0.8;
+}
+.keys td {
+  padding: 0.25rem 1rem 0.25rem 0;
+  vertical-align: top;
+  line-height: 1.5;
+}
+.keys tbody th {
+  vertical-align: top;
+  white-space: nowrap;
+}
+
+/* Volume sliders, between the sound switches and the rest. */
+.switches .volumes {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.2rem 0.2rem 0.45rem;
+}
+.switches .volumes label {
+  display: grid;
+  grid-template-columns: 8.5rem 1fr;
+  align-items: center;
+  gap: 0.8rem;
+  font-weight: 500;
+  color: var(--cream);
+}
+/* Turned off with its switch: still settable, but quieter. */
+.switches .volumes label.off {
+  opacity: 0.5;
+}
+.switches .volumes input[type="range"] {
+  width: 100%;
+  min-height: 1.75rem;
+  accent-color: var(--straw);
+}
+
+/* On and off switches. */
+.switches {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin: 0;
+  padding: 0 !important;
+  list-style: none;
+}
+.switches li + li {
+  margin-top: 0 !important;
+}
+button.switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  padding: 0.45rem 0.2rem;
+  border-radius: 10px;
+  font-weight: 500;
+  text-align: left;
+  color: var(--cream);
+  background: transparent;
+  box-shadow: none;
+}
+button.switch small {
+  display: block;
+  font-size: 0.78rem;
+  opacity: 0.75;
+}
+button.switch i {
+  position: relative;
+  flex: none;
+  width: 2.6rem;
+  height: 1.5rem;
+  border-radius: 999px;
+  background: rgba(255, 246, 227, 0.2);
+  transition: background 0.15s ease;
+}
+button.switch i::after {
+  content: "";
+  position: absolute;
+  top: 0.2rem;
+  left: 0.2rem;
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 50%;
+  background: var(--cream);
+  transition: transform 0.15s ease;
+}
+button.switch[aria-checked="true"] i {
+  background: var(--leaf);
+}
+button.switch[aria-checked="true"] i::after {
+  transform: translateX(1.1rem);
+}
+
+/* Passing the device: the next player's colour all round. */
+.handover {
+  background: rgba(20, 8, 2, 0.75);
+}
+.handover .card {
+  align-items: center;
+  text-align: center;
+  box-shadow: 0 0 0 3px var(--team), 0 12px 30px rgba(20, 8, 2, 0.5);
+}
+.handover h2 {
+  font-size: 2rem;
+  color: var(--team);
+}
+.handover .big {
+  align-self: stretch;
+}
+
+.card h3 + .switches {
+  margin-top: -0.3rem;
+}
+
+/* The result: campaign stars and the field code. */
+.stars {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15rem 0.3rem;
+  font-size: 1.9rem;
+  line-height: 1;
+}
+.stars span {
+  color: rgba(255, 246, 227, 0.2);
+}
+.stars span.on {
+  color: var(--straw);
+  text-shadow: 0 2px 0 var(--straw-deep);
+}
+.stars small {
+  flex-basis: 100%;
+  font-size: 0.85rem;
+  opacity: 0.85;
+}
+.result .code {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.6rem;
+  margin: 0;
+  padding: 0.5rem 0.7rem;
+  border-radius: 12px;
+  background: var(--panel);
+}
+.result .code b {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.05em;
+  color: var(--straw);
+}
+.result .code small {
+  flex-basis: 100%;
+  font-size: 0.78rem;
+  opacity: 0.8;
+}
+
+/* An achievement earned. */
+.medal-toast {
+  top: max(1rem, env(safe-area-inset-top, 0px));
+  bottom: auto;
+  z-index: 50;
+  padding: 0.5rem 1rem 0.5rem 0.6rem;
+  border-radius: 16px;
+  box-shadow: 0 0 0 2px var(--straw), 0 8px 20px rgba(20, 8, 2, 0.5);
+  animation: medal-in 0.4s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.medal-toast span:last-child {
+  display: flex;
+  flex-direction: column;
+}
+.medal-toast small {
+  font-size: 0.8rem;
+  opacity: 0.85;
+}
+.medal {
+  font-size: 1.6rem;
+  color: var(--straw);
+}
+@keyframes medal-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -1rem);
+  }
+}
+
+/* The battle log, in the pause sheet: each turn with its squad's colour down the side, newest at the bottom. */
+.battle-log ol {
+  max-height: min(60vh, 26rem);
+  margin: 0;
+  padding: 0 0.2rem 0 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.battle-log ol > li {
+  padding: 0.35rem 0 0.35rem 0.7rem;
+  border-left: 3px solid var(--team);
+}
+.battle-log ol > li + li {
+  margin-top: 0.35rem;
+}
+.battle-log strong {
+  font-size: 0.92rem;
+}
+.battle-log ul {
+  margin: 0.15rem 0 0;
+  padding-left: 1rem;
+  font-size: 0.85rem;
+}
+.battle-log small {
+  display: block;
+  font-size: 0.8rem;
+  opacity: 0.65;
+}
+
+/* Keys and buttons: a table of actions, each with a box to press and then the new key or button. */
+.remap .switch b {
+  flex: none;
+  width: 2.6rem;
+  font-size: 1.3rem;
+  text-align: center;
+}
+.remap-table {
+  padding: 0 0.2rem 0.4rem;
+}
+.remap-table table {
+  width: 100%;
+  margin: 0.4rem 0;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+.remap-table th,
+.remap-table td {
+  padding: 0.2rem 0.3rem;
+  text-align: left;
+  font-weight: 500;
+}
+.remap-table thead th {
+  font-size: 0.78rem;
+  opacity: 0.7;
+}
+.remap-table button.bind {
+  min-width: 5.5rem;
+  min-height: 2.2rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  color: var(--cream);
+  background: rgba(255, 246, 227, 0.08);
+  box-shadow: inset 0 0 0 2px rgba(255, 246, 227, 0.3);
+}
+
+/* Settings, in groups: a small heading over each. */
+.settings-groups {
+  display: grid;
+  gap: 0.9rem;
+}
+.settings-group h3 {
+  margin: 0 0 0.2rem 0.2rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--straw);
+  opacity: 0.9;
+}
