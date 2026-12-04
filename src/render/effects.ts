@@ -39,11 +39,61 @@ function over(fx: Fx, b: Chicken, text: string, color: string, size: number, lif
 /** Where a bird's middle is. */
 const middle = (b: Chicken) => b.y - bodyOf(b).centre;
 
-const SAY_FARM = { gust: "A gust! The wind turns right round", fox: "A fox is in the yard!", storm: "Lightning!", bounty: "Supplies! Crates are coming down" };
+const SAY_FARM = {
+  gust: "A gust! The wind turns right round", fox: "A fox is in the yard!", storm: "Lightning!", bounty: "Supplies! Crates are coming down",
+  hawk: "A hawk! Look up!", mud: "A downpour: the ground turns to mud",
+};
 
 const EFFECTS: Handlers = {
   carve: (e, fx) => fx.ground.carve(e.x, e.y, e.r),
   snow: (e, fx) => fx.ground.snow(e.at),
+  muddy: (e, fx) => {
+    fx.ground.mud(e.at);
+    for (let i = 0; i < e.at.length; i += 60) fx.p.dust(e.at[i], e.at[i + 1], "#5c3d27", 2);
+  },
+  stuck: (e, fx) => {
+    const b = fx.m.birds[e.bird];
+    over(fx, b, fx.m.active === b.id && fx.m.phase === "turn" ? "Stuck in honey: half the walk, no jumping" : "Stuck in honey!", "#f0b840", 13);
+  },
+  freeze: (e, fx) => {
+    const b = fx.m.birds[e.bird];
+    over(fx, b, fx.m.active === b.id && fx.m.phase === "turn" ? "Frozen solid: no walking this turn" : "Frozen solid!", "#bfe6f8", 13);
+    fx.p.stars(b.x, middle(b), "#eaf8ff", 6);
+  },
+  swap: (e, fx) => {
+    const a = fx.m.birds[e.a];
+    fx.p.stars(a.x, middle(a), "#c7b6e6", 10);
+    if (e.b >= 0) {
+      const b = fx.m.birds[e.b];
+      fx.p.stars(b.x, middle(b), "#c7b6e6", 10);
+      over(fx, a, "Switcheroo!", "#c7b6e6", 15);
+    } else over(fx, a, "Pop!", "#c7b6e6", 15);
+  },
+  decoy: (e, fx) => {
+    fx.p.dust(e.x, e.y, STRAW, 6);
+    fx.p.word(e.x, e.y - 60, "A scarecrow goes up", CREAM, 13);
+  },
+  decoyDown: (e, fx) => {
+    fx.p.feathers(e.x, e.y - 20, STRAW, 12, 2.4);
+    fx.p.word(e.x, e.y - 60, "Only a scarecrow!", STRAW, 14);
+  },
+  shovel: (e, fx) => fx.p.thump(e.x, e.y, 18, fx.soil),
+  grab: (e, fx) => {
+    const b = fx.m.birds[e.bird];
+    fx.p.feathers(b.x, middle(b), b.def.colors.body, 8, 2.6);
+    over(fx, b, "Snatched by a hawk!", "#ee8f3b", 14);
+    fx.shake(4);
+  },
+  letDrop: (e, fx) => over(fx, fx.m.birds[e.bird], "Dropped!", CREAM, 14),
+  build: (e, fx) => {
+    const up = fx.m.birds[fx.m.active];
+    fx.p.word(up.x, up.y - 92, e.left > 0 ? "Dig in! Every throw is a mound of dirt" : "Last round of digging in", "#c9a27a", 15);
+  },
+  fight: (_, fx) => {
+    const up = fx.m.birds[fx.m.active];
+    fx.p.word(up.x, up.y - 92, "Digging is over. Fight!", "#ff8a6a", 18);
+    fx.shake(4);
+  },
   fill: (e, fx) => {
     fx.ground.fill(e.x, e.y, e.r);
     fx.p.thump(e.x, e.y, e.r, fx.soil);

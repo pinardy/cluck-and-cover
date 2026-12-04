@@ -31,6 +31,8 @@ export function cloneMatch(m: Match): Match {
     drums: m.drums.map((d) => ({ ...d })),
     fires: m.fires.map((f) => ({ ...f })),
     fox: m.fox ? { ...m.fox } : null,
+    hawk: m.hawk ? { ...m.hawk } : null,
+    decoys: m.decoys.map((d) => ({ ...d })),
     fruit: m.fruit.map((f) => ({ ...f })),
     bales: m.bales.map((b) => ({ ...b })),
     eggs: m.eggs.map((e) => ({ ...e })),

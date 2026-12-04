@@ -27,6 +27,7 @@ const RULES: Rule[] = [
   { key: "tides", label: "Tides", options: [[false, "Pond only"], [true, "Every field"]] },
   { key: "nestEggs", label: "Nest eggs", options: [[false, "Off"], [true, "On"]] },
   { key: "corn", label: "Corn to spend", options: [[false, "Off"], [true, "On"]] },
+  { key: "digIn", label: "Dig in first", options: [[false, "Off"], [true, "Two rounds"]] },
 ];
 
 /** Mutators: switches for silly battles, any mix of them. */

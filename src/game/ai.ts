@@ -1,8 +1,9 @@
 import { nextRandom } from "./rng";
 import { bodyOf } from "./roster";
-import { COMBO_BONUS, CORN_PRICE, DRUM_H, allies, signatureOf, superOf, visibleTo } from "./core";
+import { COMBO_BONUS, CORN_PRICE, DRUM_H, allies, building, signatureOf, superOf, visibleTo } from "./core";
+import { DECOY_H, DECOY_R } from "./farmyard";
 import { peckTarget, stepAlong, twineHook } from "./moves";
-import { advanceShot, trialShot, type Impact } from "./shots";
+import { advanceShot, swappable, trialShot, type Impact } from "./shots";
 import { step } from "./step";
 import { cloneMatch } from "./solve";
 import { groundBelow, solidAt } from "./terrain";
@@ -160,6 +161,45 @@ function worth(m: Match, me: Chicken, w: WeaponDef, hit: Impact): number {
       total += allies(m, e.team, me.team) ? -value * mind.self : value;
     }
   }
+  // Scarecrows: from where it stands the CPU cannot tell one from a bird, so it is happy to hit one.
+  if (!w.fill) {
+    for (const d of m.decoys) {
+      if (allies(m, d.team, me.team)) continue;
+      const edge = Math.max(0, Math.hypot(d.x - hit.x, d.y - DECOY_H / 2 - hit.y) - DECOY_R);
+      if (edge < reach) total += Math.min(punch * (1 - edge / reach), 50) * 0.9;
+    }
+  }
+  // Honey and frost: worth something for every bird caught, on top of the damage.
+  if (w.sticky || w.freeze) {
+    for (const b of m.birds) {
+      if (!fit(b) || b.shield || b.def.clearHead) continue;
+      const edge = Math.max(0, Math.hypot(b.x - hit.x, b.y - bodyOf(b).centre - hit.y) - b.def.radius);
+      if (edge >= w.blast * 1.3) continue;
+      const slow = w.freeze ? 14 : 9;
+      total += allies(m, b.team, me.team) ? -slow * mind.self : seenFoe(m, b, me) ? slow : 0;
+    }
+  }
+  // Swapping. Nobody to swap with means the thrower goes there itself: never off a ledge into the drink.
+  // Swapping with one of the other side is worth it to get away from the water, or up onto higher ground.
+  if (w.swap === "swap") {
+    const other = (hit.at === "bird" && m.birds[hit.bird]?.id !== me.id ? [m.birds[hit.bird]] : swappable(m, hit.x, hit.y, me.id))[0];
+    if (!other) {
+      const gy = groundBelow(m.terrain, hit.px, hit.py - 4, m.waterY + 30);
+      total += gy < 0 || gy > m.waterY - 14 ? -80 : 0;
+    } else if (!other.braced && !allies(m, other.team, me.team)) {
+      const wet = (y: number) => y > m.waterY - 50;
+      if (wet(me.y) && !wet(other.y)) total += 30;
+      if (other.y < me.y - 40) total += 10;
+    }
+  }
+  // A mix-up that puts one of the other side where one of ours was in danger, or the other way round.
+  if (w.swap === "mix") {
+    const [a, b] = swappable(m, hit.x, hit.y, -1);
+    if (a && b && allies(m, a.team, me.team) !== allies(m, b.team, me.team)) {
+      const [ours, theirs] = allies(m, a.team, me.team) ? [a, b] : [b, a];
+      if (ours.y > m.waterY - 50 && theirs.y <= m.waterY - 50) total += 30;
+    }
+  }
   if (w.mine) total *= 0.75;
   if (w.fill) total *= 0.5;
   if (total > 0) return total - nearest / 100;
@@ -196,6 +236,7 @@ function* bestShot(m: Match, bird: Chicken): Generator<void, Plan> {
   const weapons: (0 | 1)[] = me.ammo > 0 ? [0, 1] : [0];
   let best: Plan = { facing: me.facing, aim: 0.8, power: 0.6, weapon: 0, score: -Infinity };
   if (m.golf) return yield* golfShot(m, me);
+  if (building(m)) return yield* buildShot(m, me);
   const consider = (facing: 1 | -1, aim: number, power: number, weapon: 0 | 1, spin: -1 | 0 | 1 = 0, fuse = 0) => {
     me.facing = facing;
     me.aim = aim;
@@ -256,6 +297,30 @@ function* bestShot(m: Match, bird: Chicken): Generator<void, Plan> {
         consider(chosen.facing, chosen.aim, Math.max(0.08, Math.min(1, chosen.power + dp)), 1, chosen.spin ?? 0, fuse);
         yield;
       }
+    }
+  }
+  return best;
+}
+
+/**
+ * Digging in: a mound of dirt a little way in front, towards the nearest of the other side, for a wall
+ * to throw over. Mounds fly as eggs do, so the egg's path is the mound's.
+ */
+function* buildShot(m: Match, me: Chicken): Generator<void, Plan> {
+  const foes = m.birds.filter((b) => fit(b) && !allies(m, b.team, me.team));
+  const near = foes.sort((a, b) => Math.abs(a.x - me.x) - Math.abs(b.x - me.x))[0];
+  const facing: 1 | -1 = near ? (near.x >= me.x ? 1 : -1) : me.facing;
+  const tx = me.x + facing * 80;
+  const ty = me.y - 6;
+  let best: Plan = { facing, aim: 0.8, power: 0.4, weapon: 0, score: -Infinity };
+  for (let aim = 0.2; aim <= 1.45; aim += 0.05) {
+    for (let power = 0.15; power <= 1.001; power += 0.05) {
+      me.facing = facing;
+      me.aim = aim;
+      const hit = land(m, me, 0, power);
+      const score = (hit.at === "ground" ? 0 : -300) - Math.abs(hit.x - tx) - Math.abs(hit.y - ty) * 0.5;
+      if (score > best.score) best = { facing, aim, power, weapon: 0, score };
+      yield;
     }
   }
   return best;
@@ -401,6 +466,10 @@ export class Cpu {
   private idle = 0;
   /** Where the thrown shot is expected to come down, to walk away from. */
   private impact: { x: number; y: number } | null = null;
+  /** This turn, to stand a scarecrow up before anything else: which way, or 0 for no. */
+  private decoyDir: 0 | 1 | -1 = 0;
+  /** Has dug a foxhole this turn, before bracing in it. */
+  private dug = false;
   /** Its own random numbers, kept as plain data so they carry on wherever it thinks. */
   private dice: { rng: number };
   /** The job out with the helper, if one is: its ticket. */
@@ -512,6 +581,11 @@ export class Cpu {
   private *consider(m: Match, me: Chicken): Generator<void, void> {
     // Golf: no walking, no pecking the other golfers. Just the throw.
     if (m.golf) {
+      yield* this.decide(m, me);
+      return;
+    }
+    // Digging in: just the mound.
+    if (building(m)) {
       yield* this.decide(m, me);
       return;
     }
@@ -736,6 +810,10 @@ export class Cpu {
       this.away = 0;
       this.impact = null;
       this.idle = 0;
+      this.dug = false;
+      // A scarecrow, now and then, towards whoever is nearest: something for the other side to waste a shot on.
+      const near = m.birds.filter((b) => seenFoe(m, b, me)).sort((a, b) => Math.abs(a.x - me.x) - Math.abs(b.x - me.x))[0];
+      this.decoyDir = me.items.decoy > 0 && near && !building(m) && this.rnd() < 0.5 ? (near.x >= me.x ? 1 : -1) : 0;
     }
     // In the water: paddle for the nearest bank low enough to climb out on.
     if (me.swim >= 0) {
@@ -749,6 +827,11 @@ export class Cpu {
       case "lay":
       case "special": {
         const act = this.stage;
+        // Dig a foxhole first, if there is a shovel to hand, and brace down in it once landed.
+        if (act === "brace" && me.items.shovel > 0 && !this.dug) {
+          this.dug = true;
+          return { ...NO_INPUT, use: "shovel" };
+        }
         this.stage = "done";
         return act === "brace" ? { ...NO_INPUT, brace: true } : act === "lay" ? { ...NO_INPUT, lay: true } : { ...NO_INPUT, special: this.special };
       }
@@ -808,6 +891,11 @@ export class Cpu {
   /** A moment's pause before the turn's thinking starts, with a nest put up or corn spent first if need be. */
   private waitThenThink(m: Match, me: Chicken): Input {
     if (--this.wait > 0) return NO_INPUT;
+    if (this.decoyDir !== 0) {
+      if (me.facing !== this.decoyDir) return { ...NO_INPUT, aimAt: { elevation: me.aim, facing: this.decoyDir } };
+      this.decoyDir = 0;
+      return { ...NO_INPUT, use: "decoy" };
+    }
     // Hurt, with a nest to hand: put it up before anything else.
     if (me.items.nest > 0 && !me.shield && me.hp < me.maxHp * mind.nest) return { ...NO_INPUT, use: "nest" };
     // Corn to spend: shots if out of them, a nest if hurt.

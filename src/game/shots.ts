@@ -5,8 +5,8 @@ import { bodyOf } from "./roster";
 import { DIRT, HARD, MUD, carve, fillDisc, groundBelow, materialAt, normalAt, solidAt } from "./terrain";
 import { type Chicken, type Match, type Shot, type WeaponDef } from "./types";
 import { DRUM_BLAST, DUSTER, DUSTER_BOMB, GOLF_BALL, SEED, WEAPONS, WIND_PUSH, launchSpeed } from "./weapons";
-import { BIRD_GRAVITY, DRUM_H, DRUM_R, MINE_REACH, RETREAT_WALK, birdAt, clamp, drumAt, fit, giant, hurt, muddy, muzzle, settle, shotGravity, addFury, allies, spot, signatureOf, superOf, unseat, weaponOf } from "./core";
-import { hitEgg } from "./farmyard";
+import { BIRD_GRAVITY, DRUM_H, DRUM_R, MINE_REACH, RETREAT_WALK, birdAt, building, clamp, drumAt, fit, giant, hurt, muddy, muzzle, settle, shotGravity, addFury, allies, spot, signatureOf, superOf, unseat, weaponOf } from "./core";
+import { DECOY_H, DECOY_R, decoyAt, hitDecoy, hitEgg, scareHawk } from "./farmyard";
 
 /** How far out, as a share of a blast's reach, a miss still counts as a near one. */
 const NEAR = 1.5;
@@ -51,6 +51,18 @@ export function explode(m: Match, x: number, y: number, w0: WeaponDef, owner: nu
       } else {
         const dmg = Math.round(w.damage * f * (b.braced ? 0.5 : 1));
         hurt(m, b, m.rules.oneHit && dmg > 0 ? Math.max(dmg, b.hp) : dmg, owner);
+        // Honey sticks its feet for its next turn; a cold snap freezes it solid.
+        if (b.alive && b.hp > 0 && !b.def.clearHead) {
+          if (w.freeze) {
+            b.dizzy = 1;
+            b.frozen = true;
+            b.sticky = 0;
+            m.events.push({ type: "freeze", bird: b.id });
+          } else if (w.sticky && !b.frozen && b.sticky === 0) {
+            b.sticky = 1;
+            m.events.push({ type: "stuck", bird: b.id });
+          }
+        }
       }
     }
     else if (!w.fill && w.damage > 0 && owner >= 0 && edge < reach * NEAR && !b.braced && !b.shield && m.birds[owner].alive && !allies(m, m.birds[owner].team, b.team)) {
@@ -90,6 +102,16 @@ export function explode(m: Match, x: number, y: number, w0: WeaponDef, owner: nu
       m.events.push({ type: "baleRoll", x: bl.x, y: bl.y });
     }
   }
+  // Scarecrows in the blast take it, and fall apart if they take enough.
+  if (!w.fill) {
+    for (const d of m.decoys) {
+      const edge = Math.max(0, Math.hypot(d.x - x, d.y - DECOY_H / 2 - y) - DECOY_R);
+      if (edge < reach) hitDecoy(m, d, Math.round(w.damage * (1 - edge / reach)));
+    }
+    m.decoys = m.decoys.filter((d) => d.hp > 0);
+  }
+  // A cold snap puts out whatever is burning near it.
+  if (w.freeze && m.fires.length) m.fires = m.fires.filter((f) => Math.hypot(f.x - x, f.y - y) > reach + 10);
   // Eggs in the blast crack, and go if they crack enough.
   for (const e of m.eggs) {
     if (!e.alive) continue;
@@ -105,6 +127,8 @@ export function explode(m: Match, x: number, y: number, w0: WeaponDef, owner: nu
       m.events.push({ type: "fruitFall", x: f.x, y: f.y });
     }
   }
+  // A blast near the hawk makes it let go and fly off.
+  if (m.hawk && !m.hawk.done && Math.hypot(m.hawk.x - x, m.hawk.y - y) < (w.fill ?? w.blast) + 60) scareHawk(m);
   // And scares off a fox.
   if (m.fox && !m.fox.done && Math.hypot(m.fox.x - x, m.fox.y - y) < (w.fill ?? w.blast) + 60) {
     m.fox.done = true;
@@ -216,6 +240,7 @@ export function advanceShot(m: Match, s: Shot, onBounce?: (x: number, y: number,
       if (m.drums.length && drumAt(m, s.x, s.y, w.size)) return done("ground", px, py);
       if (m.bales.length && m.bales.some((bl) => Math.hypot(bl.x - s.x, bl.y - bl.r - s.y) < bl.r + w.size)) return done("ground", px, py);
       if (m.eggs.length && m.eggs.some((e) => e.alive && Math.hypot(e.x - s.x, e.y - 12 - s.y) < 11 + w.size)) return done("ground", px, py);
+      if (m.decoys.length && decoyAt(m, s.x, s.y, w.size)) return done("ground", px, py);
     }
     if (solidAt(t, s.x, s.y)) {
       if (w.bounce) {
@@ -345,7 +370,10 @@ export function fire(m: Match, b: Chicken, power: number) {
   const full = m.weapon === 1 && b.fury >= 100 && m.rules.fury !== false;
   const w = full ? superOf(weaponOf(m, b)) : weaponOf(m, b);
   if (full) b.fury = 0;
-  if (m.weapon === 1) b.stats.sigs++;
+  // Mounds thrown while digging in are not counted as throws.
+  if (building(m)) {
+    /* not a throw */
+  } else if (m.weapon === 1) b.stats.sigs++;
   else b.stats.eggs++;
   if (m.weapon === 1 && !m.rules.practice && !m.rules.endless) b.ammo--;
   b.lastPower = power;
@@ -443,9 +471,11 @@ export function moveShots(m: Match) {
     if (hit.at === "ground" && [materialAt(m.terrain, hit.x, hit.y), materialAt(m.terrain, hit.x, hit.y + 3)].includes(MUD)) {
       m.events.push({ type: "squelch", x: hit.x, y: hit.y });
       explode(m, hit.x, hit.y, muddy(w), s.owner);
+      if (w.swap) swapAt(m, s.owner, hit, w.swap);
       continue;
     }
     explode(m, hit.x, hit.y, w, s.owner);
+    if (w.swap) swapAt(m, s.owner, hit, w.swap);
     if (w.cluster) {
       m.events.push({ type: "split", x: hit.x, y: hit.y });
       for (let i = 0; i < w.cluster; i++) {
@@ -458,6 +488,68 @@ export function moveShots(m: Match) {
       }
     }
   }
+}
+
+/** How far from where a swapping shot lands a bird can be and still be swapped. */
+const SWAP_REACH = 70;
+
+/** Puts a bird down here, in the air, to fall to whatever is below. */
+function setDown(b: Chicken, x: number, y: number) {
+  b.x = x;
+  b.y = y;
+  b.vx = 0;
+  b.vy = 0;
+  b.swim = -1;
+  b.rope = null;
+  unseat(b);
+}
+
+/**
+ * The birds a swapping shot can move, nearest first: standing within reach of where it landed, and
+ * not dug in (a braced bird stays put).
+ */
+export function swappable(m: Match, x: number, y: number, skip: number): Chicken[] {
+  return m.birds
+    .filter((b) => fit(b) && b.id !== skip && !b.braced && Math.hypot(b.x - x, b.y - bodyOf(b).centre - y) < SWAP_REACH + b.def.radius)
+    .sort((a, b) => Math.hypot(a.x - x, a.y - bodyOf(a).centre - y) - Math.hypot(b.x - x, b.y - bodyOf(b).centre - y));
+}
+
+/** Where a swapping shot came down, birds change places. */
+function swapAt(m: Match, owner: number, hit: Impact, mode: "swap" | "mix") {
+  const me = m.birds[owner];
+  if (!me || !fit(me)) return;
+  const t = m.terrain;
+  let a: Chicken | undefined;
+  let b: Chicken | undefined;
+  if (mode === "swap") {
+    a = me;
+    const near = swappable(m, hit.x, hit.y, me.id);
+    b = (hit.at === "bird" && near.find((o) => o.id === hit.bird)) || near[0];
+  } else {
+    [a, b] = swappable(m, hit.x, hit.y, -1);
+  }
+  if (!a) return;
+  if (b) {
+    const ax = a.x;
+    const ay = a.y;
+    setDown(a, b.x, b.y - 1);
+    setDown(b, ax, ay - 1);
+    // Whoever threw it gets the credit for anyone it puts somewhere bad.
+    if (a.id !== owner) a.lastHit = owner;
+    if (b.id !== owner) b.lastHit = owner;
+    spot(m, a);
+    spot(m, b);
+    m.events.push({ type: "swap", a: a.id, b: b.id, x: hit.x, y: hit.y });
+  } else if (mode === "swap") {
+    // Nobody to swap with: the thrower goes there itself, standing on whatever is below.
+    const x = clamp(hit.px, 4, t.w - 4);
+    const gy = groundBelow(t, x, hit.py - 4, m.waterY + 30);
+    setDown(me, x, (gy >= 0 ? gy : hit.py) - 1);
+    spot(m, me);
+    m.events.push({ type: "swap", a: me.id, b: -1, x: hit.x, y: hit.y });
+  } else return;
+  // Moved: whatever retreat was left is over.
+  if (a.id === m.active || b?.id === m.active) m.retreat = 0;
 }
 
 export function moveMines(m: Match) {

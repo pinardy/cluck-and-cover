@@ -829,7 +829,7 @@ export function runBattle(canvas: HTMLCanvasElement, o: RunOptions, live: Live, 
       case "brace": h.brace = true; break;
       case "lay": h.lay = true; break;
       case "spin": h.spin = (((m.spin + 2) % 3) - 1) as -1 | 0 | 1; break;
-      case "boost": case "nest": case "plank": case "twine": h.use = act; break;
+      case "boost": case "nest": case "plank": case "twine": case "shovel": case "decoy": h.use = act; break;
       case "recentre": recentre(); break;
       case "fit": fit(); break;
       case "pause": pause(!pausedRef.current); break;

@@ -3,6 +3,7 @@ import { mapById } from "./maps";
 import { bodyOf } from "./roster";
 import { HARD, MUD, SOIL, carve, solidAt } from "./terrain";
 import { type Chicken, type Input, type ItemId, type Match } from "./types";
+import { placeDecoy } from "./farmyard";
 import { CLIMB, DRUM_H, DRUM_R, FLAP_COST, GLIDE_FALL, JUMP_COST, KICK_COST, PECK_REACH, PLANK_LENGTH, RETREAT_WALK, SAFE_FALL, TWINE_REACH, birdGravity, clamp, fit, hurt, knockOut, muzzle, onIce, underfoot, unseat } from "./core";
 
 /** Walks (or skids) a bird along the ground, up and down what slopes it can manage. Returns how far it got. */
@@ -259,6 +260,21 @@ function layPlank(m: Match, b: Chicken) {
   m.events.push({ type: "plank", x0, y0, x1, y1 });
 }
 
+/** How deep a shovel digs. */
+const SHOVEL_DEPTH = 34;
+
+/** Digs a foxhole straight down where the bird stands; it drops in. */
+function dig(m: Match, b: Chicken) {
+  const r = b.def.radius + 4;
+  for (let d = -6; d <= SHOVEL_DEPTH - r; d += 6) {
+    const y = b.y + d;
+    carve(m.terrain, b.x, y, r);
+    m.events.push({ type: "carve", x: b.x, y, r });
+  }
+  m.events.push({ type: "shovel", bird: b.id, x: b.x, y: b.y });
+  unseat(b);
+}
+
 function useItem(m: Match, b: Chicken, item: ItemId): boolean {
   if (b.items[item] <= 0) return false;
   if (item === "boost") {
@@ -274,6 +290,11 @@ function useItem(m: Match, b: Chicken, item: ItemId): boolean {
     b.shield = true;
   } else if (item === "twine") {
     if (b.rope || b.swim >= 0 || !throwTwine(m, b)) return false;
+  } else if (item === "shovel") {
+    if (!b.grounded || b.swim >= 0) return false;
+    dig(m, b);
+  } else if (item === "decoy") {
+    if (!b.grounded || b.swim >= 0 || !placeDecoy(m, b)) return false;
   } else {
     if (!b.grounded) return false;
     layPlank(m, b);
@@ -328,7 +349,8 @@ export function legs(m: Match, b: Chicken, inp: Input) {
       }
     }
   }
-  if (inp.jump) {
+  // Stuck in honey: no jumping or fluttering this turn.
+  if (inp.jump && !(b.sticky === 2 && b.id === m.active)) {
     if (b.grounded && m.stamina >= JUMP_COST) {
       m.stamina -= JUMP_COST;
       b.grounded = false;

@@ -2,8 +2,8 @@
 import { mapById } from "./maps";
 import { nextRandom } from "./rng";
 import { bodyOf } from "./roster";
-import { DIRT, MUD, groundBelow, materialAt, solidAt } from "./terrain";
-import { makeBird } from "./birds";
+import { DIRT, MUD, SOIL, groundBelow, materialAt, solidAt } from "./terrain";
+import { makeBird, noItems } from "./birds";
 import { HATCHLING } from "./roster";
 import { type Chicken, type Crate, type CrateKind, type Egg, type FarmEvent, type ItemId, type Match } from "./types";
 import { ITEM_IDS, LIGHTNING } from "./weapons";
@@ -100,8 +100,8 @@ export function burnFires(m: Match) {
   if (m.fires.length === 0) return;
   for (const b of m.birds) {
     if (!fit(b)) continue;
-    // Wet feathers do not catch.
-    if (b.soaked > 0) continue;
+    // Wet feathers do not catch, and neither does a fireproof bird.
+    if (b.soaked > 0 || b.def.fireproof) continue;
     const f = m.fires.find((f) => Math.abs(b.x - f.x) < 20 && Math.abs(b.y - f.y) < 16);
     if (f) {
       hurt(m, b, BURN, f.owner);
@@ -160,7 +160,7 @@ export function hatch(m: Match, e: Egg) {
   const mother = m.birds[e.mother];
   const chick = makeBird(m.birds.length, HATCHLING, e.team, e.x, e.y, {
     hp: Math.round(HATCHLING.hp * m.rules.health), maxHp: Math.round(HATCHLING.hp * m.rules.health), ammo: HATCHLING.ammo,
-    items: { boost: 0, nest: 0, plank: 0, twine: 0 }, facing: mother?.facing ?? 1, delay: mother ? mother.delay + 50 : 0,
+    items: noItems(), facing: mother?.facing ?? 1, delay: mother ? mother.delay + 50 : 0,
   });
   m.birds.push(chick);
   m.events.push({ type: "hatch", bird: chick.id });
@@ -294,13 +294,28 @@ export function placeDummy(m: Match, x: number, who?: Chicken) {
   b.facing = cx < m.birds[m.active].x ? 1 : -1;
 }
 
+/** Birds a hawk could carry off: anyone but the bird up, out of the water, not dug in, and not too big to lift. */
+const liftable = (m: Match, up: Chicken) => m.birds.filter((b) => fit(b) && b.id !== up.id && b.swim < 0 && !b.braced && !b.rope && (b.def.scale ?? 1) === 1);
+
 /** Every few turns, with the farm events rule on, the farm takes a hand. */
 export function farmEvent(m: Match, up: Chicken) {
-  const kinds: FarmEvent[] = ["gust", "fox", "storm", "bounty"];
-  const kind = kinds[Math.floor(nextRandom(m) * kinds.length)];
+  const kinds: FarmEvent[] = ["gust", "fox", "storm", "bounty", "hawk", "mud"];
+  let kind = kinds[Math.floor(nextRandom(m) * kinds.length)];
+  // Nothing for a hawk to take, or nowhere soft enough for mud: something else happens instead.
+  if (kind === "hawk" && (m.hawk || !liftable(m, up).length)) kind = "gust";
+  const mud = kind === "mud" ? mudPatch(m, up) : null;
+  if (kind === "mud" && !mud) kind = "bounty";
   m.events.push({ type: "farm", kind });
+  if (mud) m.events.push({ type: "muddy", at: mud });
   const t = m.terrain;
-  if (kind === "gust") {
+  if (kind === "hawk") {
+    const pool = liftable(m, up);
+    const target = pool[Math.floor(nextRandom(m) * pool.length)];
+    const dir: 1 | -1 = nextRandom(m) < 0.5 ? 1 : -1;
+    m.hawk = { x: target.x - dir * 420, y: Math.max(20, target.y - 280), dir, target: target.id, carry: false, dropX: 0, done: false, t: 0 };
+  } else if (kind === "mud") {
+    /* done above */
+  } else if (kind === "gust") {
     // The wind turns right round, and blows its hardest.
     const most = Math.max(0.3, m.windMax * m.rules.windScale);
     m.wind = Math.round((m.wind > 0 ? -most : most) * 10) / 10;
@@ -333,6 +348,169 @@ export function farmEvent(m: Match, up: Chicken) {
     if (y < 0) return;
     const target = targets.reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a));
     m.fox = { x, y, dir: target.x > x ? 1 : -1, target: target.id, done: false, t: 0 };
+  }
+}
+
+/**
+ * A downpour turns a stretch of soft ground to mud, a hand deep: hard to walk through, and it swallows
+ * shots. Not right under the bird that is up. Returns the pixels it changed (x, y and depth), or null.
+ */
+function mudPatch(m: Match, up: Chicken): number[] | null {
+  const t = m.terrain;
+  for (let tries = 0; tries < 12; tries++) {
+    const cx = Math.round(80 + nextRandom(m) * (t.w - 160));
+    const half = 30 + Math.round(nextRandom(m) * 20);
+    if (Math.abs(cx - up.x) < half + 20) continue;
+    const at: number[] = [];
+    const was: number[] = [];
+    for (let x = cx - half; x <= cx + half; x++) {
+      const top = groundBelow(t, x, 0, m.waterY - 4);
+      if (top < 0) continue;
+      const depth = Math.round(12 * Math.sqrt(Math.max(0, 1 - ((x - cx) / half) ** 2)));
+      for (let y = top; y < top + depth && y < t.h; y++) {
+        const k = y * t.w + x;
+        if (t.solid[k] !== SOIL && t.solid[k] !== DIRT) break;
+        was.push(t.solid[k]);
+        t.solid[k] = MUD;
+        at.push(x, y, y - top);
+      }
+    }
+    if (at.length >= 60) return at;
+    // Not enough soft ground here: put it back as it was, and look elsewhere.
+    for (let i = 0; i < at.length; i += 3) t.solid[at[i + 1] * t.w + at[i]] = was[i / 3];
+  }
+  return null;
+}
+
+/** How far a hawk flies a bird before it lets go, at the least and the most. */
+const HAWK_NEAR = 160;
+const HAWK_FAR = 320;
+/** How far below the hawk a bird it carries hangs, by its feet. */
+const HAWK_HANG = 34;
+
+/** The hawk lets go of whatever it has, and makes off. */
+export function scareHawk(m: Match) {
+  const h = m.hawk;
+  if (!h || h.done) return;
+  if (h.carry) {
+    const b = m.birds[h.target];
+    if (b.alive) {
+      unseat(b);
+      b.vx = h.dir * 1.2;
+      b.vy = 0;
+      m.events.push({ type: "letDrop", bird: b.id });
+    }
+  }
+  h.carry = false;
+  h.done = true;
+}
+
+/** The hawk: swoops on its bird, carries it off over somewhere dry if it can, lets go, and leaves. */
+export function moveHawk(m: Match) {
+  const h = m.hawk!;
+  const t = m.terrain;
+  h.t++;
+  const b = m.birds[h.target];
+  if (h.done) {
+    h.x += h.dir * 6;
+    h.y -= 3;
+    if (h.y < -80 || h.x < -120 || h.x > t.w + 120 || h.t > 1400) m.hawk = null;
+    return;
+  }
+  if (!fit(b) || (!h.carry && (b.braced || b.swim >= 0 || h.t > 600))) {
+    scareHawk(m);
+    return;
+  }
+  if (!h.carry) {
+    // Down on it.
+    const tx = b.x;
+    const ty = b.y - HAWK_HANG;
+    const d = Math.hypot(tx - h.x, ty - h.y);
+    if (d < 7) {
+      h.carry = true;
+      h.x = tx;
+      h.y = ty;
+      // Somewhere to set it down: dry ground a good way off, the way the hawk is going if it can.
+      h.dropX = clamp(b.x + h.dir * HAWK_NEAR, 30, t.w - 30);
+      const sides: (1 | -1)[] = [h.dir, h.dir === 1 ? -1 : 1];
+      search: for (const side of sides) {
+        for (let far = HAWK_NEAR; far <= HAWK_FAR; far += 40) {
+          const x = b.x + side * far;
+          if (x < 30 || x > t.w - 30) continue;
+          const gy = groundBelow(t, x, 0, m.waterY - 6);
+          if (gy >= 0) {
+            h.dropX = x;
+            h.dir = side;
+            break search;
+          }
+        }
+      }
+      b.rope = null;
+      b.glide = false;
+      unseat(b);
+      hurt(m, b, 8, -1);
+      m.events.push({ type: "grab", bird: b.id });
+    } else {
+      const speed = Math.min(6, d);
+      h.x += ((tx - h.x) / d) * speed;
+      h.y += ((ty - h.y) / d) * speed;
+      if (tx !== h.x) h.dir = tx > h.x ? 1 : -1;
+    }
+    return;
+  }
+  // Carrying: across to where it means to let go, a good height over the ground on the way.
+  const step = clamp(h.dropX - h.x, -4, 4);
+  h.x += step;
+  const gy = groundBelow(t, h.x, 0, m.waterY);
+  const cruise = (gy >= 0 ? gy : m.waterY) - 120;
+  h.y += clamp(cruise - h.y, -3, 2);
+  for (let k = 0; k < 20 && solidAt(t, h.x, h.y + HAWK_HANG - 2); k++) h.y -= 2;
+  b.x = h.x;
+  b.y = h.y + HAWK_HANG;
+  b.vx = 0;
+  b.vy = 0;
+  b.fallSpeed = 0;
+  if (Math.abs(h.dropX - h.x) < 1 || h.t > 900) scareHawk(m);
+}
+
+/** Scarecrows: how wide (half) and how tall. */
+export const DECOY_R = 9;
+export const DECOY_H = 40;
+const DECOY_HP = 40;
+
+/** Is there a scarecrow at this point? */
+export function decoyAt(m: Match, x: number, y: number, pad: number): boolean {
+  return m.decoys.some((d) => d.hp > 0 && Math.abs(d.x - x) < DECOY_R + pad && y > d.y - DECOY_H - pad && y < d.y + pad);
+}
+
+/** Stands a scarecrow up just ahead of the bird. False if there is no ground there to stand it on. */
+export function placeDecoy(m: Match, b: Chicken): boolean {
+  const t = m.terrain;
+  const x = clamp(b.x + b.facing * (b.def.radius + 18), 10, t.w - 10);
+  const y = groundBelow(t, x, b.y - 30, b.y + 60);
+  if (y < 0 || y >= m.waterY) return false;
+  m.decoys.push({ x, y, vy: 0, hp: DECOY_HP, team: b.team });
+  m.events.push({ type: "decoy", x, y, team: b.team });
+  return true;
+}
+
+/** A scarecrow takes a knock; enough, and it falls apart. */
+export function hitDecoy(m: Match, d: { x: number; y: number; hp: number }, amount: number) {
+  if (d.hp <= 0 || amount <= 0) return;
+  d.hp -= amount;
+  if (d.hp <= 0) m.events.push({ type: "decoyDown", x: d.x, y: d.y });
+}
+
+/** Scarecrows fall when the ground under them goes, and are lost in the water. */
+export function moveDecoys(m: Match) {
+  const t = m.terrain;
+  for (let i = m.decoys.length - 1; i >= 0; i--) {
+    const d = m.decoys[i];
+    settle(t, d);
+    if (d.y > m.waterY + 4 || d.y >= t.h - 1) {
+      m.events.push({ type: "splash", x: d.x, y: m.waterY });
+      m.decoys.splice(i, 1);
+    }
   }
 }
 

@@ -3,7 +3,7 @@ import { mapById } from "./maps";
 import { bodyOf } from "./roster";
 import { HARD, solidAt } from "./terrain";
 import { type Chicken, type ItemId, type Match, type Terrain, type WeaponDef, type WeaponId } from "./types";
-import { DUSTER, GOLF_BALL, SHOT_GRAVITY, WEAPONS } from "./weapons";
+import { DUSTER, GOLF_BALL, MOUND, SHOT_GRAVITY, WEAPONS } from "./weapons";
 
 export const BIRD_GRAVITY = 0.25;
 
@@ -46,7 +46,16 @@ export function signatureOf(b: Chicken): WeaponId {
 }
 
 export const weaponOf = (m: Match, b: Chicken): WeaponDef =>
-  m.rules.golf ? GOLF_BALL : m.weapon === 2 ? DUSTER : m.weapon === 1 ? WEAPONS[signatureOf(b)] : WEAPONS.egg;
+  m.rules.golf ? GOLF_BALL : building(m) ? MOUND : m.weapon === 2 ? DUSTER : m.weapon === 1 ? WEAPONS[signatureOf(b)] : WEAPONS.egg;
+
+/** Dig in first: rounds of building before the fighting starts. */
+const DIG_ROUNDS = 2;
+
+/** Turns of building at the start of a battle: none unless the battle digs in first. */
+export const buildTurns = (m: Match) => (m.rules.digIn && !m.rules.golf ? DIG_ROUNDS * m.teams : 0);
+
+/** Whether the squads are still digging in: every throw is a mound of dirt, and nobody can peck. */
+export const building = (m: Match) => m.turnNo <= buildTurns(m);
 
 /** Pull on birds and shots: less of it with the low-gravity mutator. */
 export const birdGravity = (m: Match) => BIRD_GRAVITY * (m.rules.lowGravity ? 0.6 : 1);
@@ -201,7 +210,7 @@ export function hurt(m: Match, b: Chicken, amount: number, by: number) {
   }
   addFury(m, b, dealt * 0.8);
   // A big hit leaves a bird seeing stars: it cannot walk or jump on its next turn.
-  if (amount >= 35 && b.hp > 0 && b.dizzy === 0) {
+  if (amount >= 35 && b.hp > 0 && b.dizzy === 0 && !b.def.clearHead) {
     b.dizzy = 1;
     m.events.push({ type: "dizzy", bird: b.id });
   }
@@ -270,7 +279,7 @@ export const PECK_REACH = 16;
 export const KICK_COST = 30;
 
 /** What the corn shop sells, and for how much corn. */
-export const CORN_PRICE: Record<ItemId | "ammo", number> = { boost: 50, nest: 50, plank: 50, twine: 60, ammo: 80 };
+export const CORN_PRICE: Record<ItemId | "ammo", number> = { boost: 50, nest: 50, plank: 50, twine: 60, shovel: 40, decoy: 50, ammo: 80 };
 
 /** How far above its usual line the water stands at high tide. */
 export const TIDE_HIGH = 30;

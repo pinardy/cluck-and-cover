@@ -1,13 +1,13 @@
 import type { Player } from "../Battle";
 // What a battle shows and hears, worked out from the match: the HUD, the held controls, tips, sounds.
-import { canMove, peckTarget, signatureOf, turnQueue, roundQueue, weaponOf, PERSONALITIES, chickenById, type Personality, type GameEvent, type Input, type ItemId, type Match, type Setup, type WeaponId } from "../../game";
+import { building, canMove, peckTarget, signatureOf, turnQueue, roundQueue, weaponOf, PERSONALITIES, chickenById, type Personality, type GameEvent, type Input, type ItemId, type Match, type Setup, type WeaponId } from "../../game";
 import { play, type SfxName } from "../../sounds";
 
 /** What can be said to the other player online. A fixed list: nothing typed travels. */
 export const EMOTES = ["Cluck!", "Nice shot", "Ouch", "Oops", "Bwak?!", "Good game"];
 
 /** Items' names, short enough to sit under their icons. */
-export const ITEM_SHORT: Record<ItemId, string> = { boost: "Boost", nest: "Nest", plank: "Plank", twine: "Twine" };
+export const ITEM_SHORT: Record<ItemId, string> = { boost: "Boost", nest: "Nest", plank: "Plank", twine: "Twine", shovel: "Shovel", decoy: "Scarecrow" };
 
 /** How a CPU squad plays: a personality picked from the battle's seed, except where the battle is a set piece. */
 export function personaOf(setup: Setup, team: number, mode?: string): Personality {
@@ -40,6 +40,18 @@ export function tipFor(e: GameEvent, m: Match, mine: (bird: number) => boolean):
       return mine(e.by) ? { id: "close", text: "Close! A near miss still shoves the bird and fills a little fury." } : null;
     case "stomp":
       return { id: "stomp", text: "The Gobbler stomps everyone near it. Keep your distance, or brace." };
+    case "stuck":
+      return mine(e.bird) ? { id: "stuck", text: "Stuck in honey: on its next turn this bird walks half as far and cannot jump. Items still work." } : null;
+    case "freeze":
+      return mine(e.bird) ? { id: "freeze", text: "Frozen solid: on its next turn this bird cannot walk or jump. It can still throw." } : null;
+    case "swap":
+      return mine(e.a) || (e.b >= 0 && mine(e.b)) ? { id: "swap", text: "A swap: birds change places where a Switcheroo or Mix-up lands. A braced bird stays put." } : null;
+    case "decoy":
+      return { id: "decoy", text: "A scarecrow stops shots and soaks up blasts, and the CPU cannot tell it from a bird." };
+    case "grab":
+      return { id: "hawk", text: "A hawk carries a bird off and drops it somewhere dry if it can. A blast near it makes it let go." };
+    case "build":
+      return { id: "build", text: "Digging in: for the first rounds every throw is a mound of dirt. Build walls, and use the shovel and plank each bird was given." };
     default:
       return null;
   }
@@ -105,6 +117,8 @@ export interface Hud {
   /** The squad's corn, or null with no corn rule. */
   corn: number | null;
   swimming: boolean;
+  /** Dig in first: the squads are still building, so the only throw is a mound of dirt. */
+  building: boolean;
 }
 
 export function readHud(m: Match, players: Player[]): Hud {
@@ -131,7 +145,7 @@ export function readHud(m: Match, players: Player[]): Hud {
       : m.rules.turnOrder === "weight" ? turnQueue(m, 5).map((id) => ({ name: m.birds[id].def.name, team: m.birds[id].team }))
       : m.teams > 2 ? roundQueue(m, 5).map((id) => ({ name: m.birds[id].def.name, team: m.birds[id].team }))
       : null,
-    peck: canMove(m) === "turn" && b.grounded && peckTarget(m, b) >= 0,
+    peck: canMove(m) === "turn" && b.grounded && peckTarget(m, b) >= 0 && !building(m),
     kick: canMove(m) === "turn" && b.grounded && m.stamina >= 30,
     tick: Math.floor(m.tick / 30),
     aimDeg: Math.round((b.aim * 180) / Math.PI),
@@ -154,6 +168,7 @@ export function readHud(m: Match, players: Player[]): Hud {
     fuse: m.fuse || Math.round((weaponOf(m, b).bounce?.fuse ?? 180) / 60),
     corn: m.rules.corn ? m.corn[b.team] : null,
     swimming: b.swim >= 0,
+    building: building(m),
   };
 }
 
@@ -198,6 +213,8 @@ const SOUND: Partial<Record<GameEvent["type"], SfxName>> = {
   bowl: "wallop", tide: "wind", baleRoll: "thump", baleHit: "wallop", ricochet: "bounce", squelch: "dirt", spread: "pop", eggCrack: "crack",
   lay: "pick", hatch: "cheep", buy: "pick", rope: "tap", ropeMiss: "tick", letGo: "flap", spring: "bounce", plane: "wind", bombs: "throw",
   hillScore: "pick", holed: "super", penalty: "splash", ballStop: "tap", stomp: "bigBoom", foxes: "gasp", swim: "splash", ashore: "splash",
+  stuck: "splat", freeze: "crack", swap: "super", decoy: "thump", decoyDown: "crack", shovel: "dig", grab: "gasp", letDrop: "flap", muddy: "dirt",
+  build: "round", fight: "fight",
 };
 
 /** Plays the sounds for what the engine says happened. */
