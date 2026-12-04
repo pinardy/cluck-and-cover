@@ -19,6 +19,8 @@ describe("challenges", () => {
       const way = solve(m, c.throws);
       expect(way).not.toBeNull();
       expect(way!.length).toBeLessThanOrEqual(c.throws);
+      // And one that is about the bird's own shot cannot be done with plain eggs.
+      if (c.needsShot) expect(solve(createMatch(challengeSetup({ ...c, ammo: 0 })), c.throws)).toBeNull();
     }, 60_000);
   }
 });
