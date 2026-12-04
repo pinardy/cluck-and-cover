@@ -9,7 +9,7 @@ import { Particles } from "./particles";
 import { poseOf } from "./pose";
 import { TEAM_COLORS, TEAM_SHAPES } from "./teams";
 import { text, fontOf, scaled } from "./text";
-import { drawApple, drawBale, drawCrate, drawDrum, drawEgg, drawFire, drawFlag, drawPlane, drawSpring, drawWindmill, drawFox, drawMine, drawNest, drawShot, drawTree } from "./things";
+import { drawApple, drawBale, drawCrate, drawDecoy, drawDrum, drawEgg, drawFire, drawFlag, drawHawk, drawPlane, drawSpring, drawWindmill, drawFox, drawMine, drawNest, drawShot, drawTree } from "./things";
 
 // Draws the battle. The engine's world is in its own units with y running downwards; the camera
 // says which part of it is on screen and how big. A frame is drawn in layers, back to front: the sky
@@ -376,6 +376,21 @@ export class Scene {
       ctx.fillStyle = g;
       ctx.fillRect(b.x - 40, cy - 40, 80, 80);
     }
+    if (b.sticky > 0) {
+      // Stuck in honey: a golden puddle round its feet, and a drip or two.
+      ctx.save();
+      ctx.globalAlpha = 0.85;
+      ctx.fillStyle = "#e8a92e";
+      ctx.beginPath();
+      ctx.ellipse(b.x, b.y + 1, b.def.radius + 6, 4.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#f6cf5f";
+      const k = (this.tick * 0.4 + b.id * 9) % 24;
+      ctx.beginPath();
+      ctx.ellipse(b.x + 5, b.y - bodyOf(b).centre + k * 0.6, 1.6, 2.4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
     if (b.braced) {
       // Dug in: a little heap of earth over its feet.
       ctx.fillStyle = this.soil;
@@ -391,8 +406,26 @@ export class Scene {
     drawChicken(ctx, b.def, poseOf(b, m, this.tick, this.moved[b.id] ?? 0), b.hurt > 27 ? flashPalette(b.def) : undefined);
     ctx.restore();
     const top = b.y - bodyOf(b).height;
+    if (b.frozen) {
+      // Frozen solid: a block of ice round it, with a glint.
+      const h = bodyOf(b).height + 4;
+      const r = b.def.radius * (b.def.scale ?? 1) + 5;
+      ctx.save();
+      ctx.globalAlpha = 0.45;
+      ctx.fillStyle = "#bfe6f8";
+      ctx.fillRect(b.x - r, b.y - h, r * 2, h + 2);
+      ctx.globalAlpha = 0.9;
+      ctx.strokeStyle = "#eaf8ff";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(b.x - r, b.y - h, r * 2, h + 2);
+      ctx.beginPath();
+      ctx.moveTo(b.x - r + 4, b.y - h + 10);
+      ctx.lineTo(b.x - r + 10, b.y - h + 4);
+      ctx.stroke();
+      ctx.restore();
+    }
     // Seeing stars: three little ones round its head.
-    if (b.dizzy > 0) {
+    if (b.dizzy > 0 && !b.frozen) {
       for (let i = 0; i < 3; i++) {
         const a = this.tick * 0.08 + (i * Math.PI * 2) / 3;
         star(ctx, b.x + Math.cos(a) * 12, top - 4 + Math.sin(a) * 4, 3.2, STRAW);
@@ -609,6 +642,11 @@ export class Scene {
     }
     for (const e of m.eggs) if (e.alive) drawEgg(ctx, e, TEAM_COLORS[e.team], t, HATCH_TURNS * m.teams);
     for (const bl of m.bales) drawBale(ctx, bl);
+    // Scarecrows: in fog, hidden like a bird would be, or they would give the game away.
+    for (const d of m.decoys) {
+      const shown = m.rules.weather !== "fog" || !o.own || o.own.includes(d.team) || m.birds.some((b) => b.alive && b.hp > 0 && o.own!.includes(b.team) && Math.hypot(b.x - d.x, b.y - d.y) < FOG_SIGHT);
+      if (shown) drawDecoy(ctx, d, TEAM_COLORS[d.team]);
+    }
     for (const c of m.crates) drawCrate(ctx, c);
     for (const k of m.mines) drawMine(ctx, k, t);
     if (m.fox) drawFox(ctx, m.fox.x, m.fox.y, m.fox.dir, t, m.fox.done);
@@ -637,6 +675,7 @@ export class Scene {
       ctx.arc(b.rope.x, b.rope.y, 2.5, 0, Math.PI * 2);
       ctx.fill();
     }
+    if (m.hawk) drawHawk(ctx, m.hawk.x, m.hawk.y, m.hawk.dir, t, m.hawk.carry);
     for (const s of m.shots) drawShot(ctx, s, t);
     if (m.plane) drawPlane(ctx, m.plane.x, m.plane.y, m.plane.dir, t);
     this.particles.draw(ctx);

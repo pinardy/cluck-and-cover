@@ -9,7 +9,7 @@ const CONTROLS: [string, string, string][] = [
   ["Aim", "[W] [S] or [↑] [↓], or drag from your bird with the mouse", "Drag from your bird, or tap where you want to point; [▲] [▼] for small changes"],
   ["Throw", "Hold [Space], let go to throw", "Hold [Throw], let go to throw"],
   ["Change shot", "[Q], or [1] [2]", "Tap the shot’s button"],
-  ["Use an item", "[3] wing boost, [4] nest, [5] plank, [6] twine", "Tap the item over the shot buttons"],
+  ["Use an item", "[3] wing boost, [4] nest, [5] plank, [6] twine, [7] shovel, [8] scarecrow", "Tap the item over the shot buttons"],
   ["On the twine", "[A] [D] swing, [W] [S] climb or let out, [Enter] let go", "◀ ▶ swing, ▲ ▼ climb, Let go"],
   ["Spin", "[Z] goes round none, top, back", "The Spin button beside the power bar"],
   ["Crop duster", "[Q] round to it, then hold [Space]: longer is further", "Tap Duster, then hold Throw"],
@@ -134,6 +134,8 @@ export function HowTo({ onClose }: { onClose(): void }) {
             <li><strong>Wing boost:</strong> a huge leap the way your bird is facing, and a slow glide down that never hurts. It works during a retreat, too.</li>
             <li><strong>Nest:</strong> the next blast to reach your bird does no damage and only half the shove.</li>
             <li><strong>Plank:</strong> laid ahead of your bird’s feet, to bridge a gap or roof over a hole.</li>
+            <li><strong>Shovel:</strong> digs a foxhole straight down where your bird stands, and it drops in. Good cover, and it does not end your turn.</li>
+            <li><strong>Scarecrow:</strong> stands a scarecrow up just ahead of your bird. It stops shots and soaks up a blast or two before it falls apart, and the CPU cannot tell it from a bird. In fog it stays hidden like a bird would.</li>
           </ul>
 
           <h3>The fields</h3>
@@ -153,14 +155,21 @@ export function HowTo({ onClose }: { onClose(): void }) {
           </ul>
 
           <h3>Farm events</h3>
-          <p>With this rule on, every third turn the farm does something: a gust turns the wind right round, a fox runs in and bites the nearest bird (a blast nearby scares it off), lightning strikes somewhere, or a couple of crates come down.</p>
+          <p>With this rule on, every third turn the farm does something: a gust turns the wind right round, a fox runs in and bites the nearest bird (a blast nearby scares it off), lightning strikes somewhere, a couple of crates come down, a hawk snatches a bird and drops it somewhere else (dry ground if it can find any; a blast near it makes it let go), or a downpour turns a stretch of ground to mud.</p>
+          <h3>Slowed down, and moved about</h3>
+          <ul>
+            <li><strong>Stuck in honey:</strong> a bird caught by Clover’s honey pot walks half as far on its next turn and cannot jump or flutter. Items still work.</li>
+            <li><strong>Frozen:</strong> a bird caught by a cold snap cannot walk or jump at all on its next turn, though it can still throw. A cold snap also puts out fires near it.</li>
+            <li><strong>Swaps:</strong> where Scramble’s Switcheroo lands, Scramble changes places with the nearest bird; with nobody near, Scramble goes there itself. A Mix-up swaps the two birds nearest to it, wherever Scramble is. A braced bird stays put.</li>
+          </ul>
 
           <h3>More rules</h3>
           <ul>
             <li><strong>Swimming:</strong> a bird that lands in the drink treads water instead of going under. It loses a little health each turn and has its next turn to paddle to a bank low enough to climb; still in the water after that, it goes under. Puddles always swims, and never tires.</li>
             <li><strong>Tides:</strong> the water rises and falls every few turns on every field, not just the pond.</li>
             <li><strong>Nest eggs:</strong> each squad has a big egg at its end of the field. Smash a squad’s nest egg and that whole squad is out.</li>
-            <li><strong>Corn to spend:</strong> nobody starts with an item; instead every point of damage your squad deals earns a cob of corn, and the corn button on your turn opens a shop: an item for 50, two more signature shots for 80.</li>
+            <li><strong>Corn to spend:</strong> nobody starts with an item; instead every point of damage your squad deals earns a cob of corn, and the corn button on your turn opens a shop: an item for 40 to 60, two more signature shots for 80.</li>
+            <li><strong>Dig in first:</strong> the first two rounds are for building. Every throw is a mound of dirt that hurts nobody, nobody can peck, and each bird gets a plank and a shovel to start with. Then the fighting begins, and the water and the crates come that much later.</li>
           </ul>
 
           <h3>Mutators</h3>

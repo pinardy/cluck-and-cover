@@ -3,10 +3,10 @@ import { nextRandom } from "./rng";
 import { SNOW, groundBelow, solidAt } from "./terrain";
 import { NO_INPUT, type Chicken, type Input, type Match } from "./types";
 import { AIM_MAX, AIM_MIN, CHARGE_TICKS } from "./weapons";
-import { HATCH_TURNS, TIDE, TILT, clamp, endTurn, fit, hurt, knockOut, paceRise } from "./core";
+import { HATCH_TURNS, TIDE, TILT, buildTurns, building, clamp, endTurn, fit, hurt, knockOut, paceRise } from "./core";
 import { fire, millTurn, moveDrums, moveMines, movePlane, moveShots } from "./shots";
 import { bowl, kick, legs, letGo, moveBird, peck } from "./moves";
-import { burnFires, buy, dropCrate, farmEvent, hatch, layEgg, moveBales, moveCrates, moveEggs, moveFox, moveFruit, moveSprings, placeDummy, stomp, whistle } from "./farmyard";
+import { burnFires, buy, dropCrate, farmEvent, hatch, layEgg, moveBales, moveCrates, moveDecoys, moveEggs, moveFox, moveFruit, moveHawk, moveSprings, placeDummy, stomp, whistle } from "./farmyard";
 
 // One tick of the battle, sixty times a second. A turn goes: move and aim ("turn"), the shot
 // flies ("flight") while the bird has a few seconds to walk to safety, the dust settles and
@@ -71,7 +71,7 @@ function control(m: Match, b: Chicken, inp: Input) {
     else whistle(m, b);
     return;
   }
-  if (inp.weapon !== undefined && !m.rules.golf && (inp.weapon === 0 || (inp.weapon === 1 && b.ammo > 0) || (inp.weapon === 2 && b.duster > 0))) m.weapon = inp.weapon;
+  if (inp.weapon !== undefined && !m.rules.golf && !building(m) && (inp.weapon === 0 || (inp.weapon === 1 && b.ammo > 0) || (inp.weapon === 2 && b.duster > 0))) m.weapon = inp.weapon;
   if (b.rope && inp.tilt) {
     // Climbing up or letting out the twine.
     b.rope.len = clamp(b.rope.len - inp.tilt * 1.6, 20, 400);
@@ -82,7 +82,8 @@ function control(m: Match, b: Chicken, inp: Input) {
     b.aim = clamp(b.aim + inp.tilt * TILT, AIM_MIN, AIM_MAX);
   }
   legs(m, b, inp);
-  if (inp.melee && b.grounded && b.vx === 0) {
+  // While digging in, nobody pecks: kicking (digging) is fine.
+  if (inp.melee && b.grounded && b.vx === 0 && !(inp.melee === "peck" && building(m))) {
     if (inp.melee === "peck") peck(m, b);
     else kick(m, b);
     return;
@@ -106,6 +107,8 @@ function retreatControl(m: Match, b: Chicken, inp: Input) {
 /** Starts a turn for this bird. */
 export function startTurn(m: Match, next: Chicken) {
   next.braced = false;
+  // Whoever was stuck last turn has come unstuck.
+  for (const b of m.birds) if (b.sticky === 2) b.sticky = 0;
   m.fuse = 0;
   m.spin = 0;
   for (const b of m.birds) b.rope = null;
@@ -129,12 +132,23 @@ export function startTurn(m: Match, next: Chicken) {
   for (const b of m.birds) b.hurt = 0;
   next.flaps = next.def.breed === "hen" ? 1 : 0;
   m.events.push({ type: "turn", bird: next.id });
-  // Seeing stars: no walking or jumping this turn.
-  if (next.dizzy > 0) {
-    next.dizzy = 0;
-    m.stamina = 0;
-    m.events.push({ type: "dizzy", bird: next.id });
+  // Stuck in honey: half the walk, and no jumping, this turn.
+  if (next.sticky === 1) {
+    next.sticky = 2;
+    m.stamina = Math.round(m.stamina / 2);
+    m.events.push({ type: "stuck", bird: next.id });
   }
+  // Seeing stars (or frozen solid): no walking or jumping this turn.
+  if (next.dizzy > 0) {
+    m.events.push(next.frozen ? { type: "freeze", bird: next.id } : { type: "dizzy", bird: next.id });
+    next.dizzy = 0;
+    next.frozen = false;
+    m.stamina = 0;
+  }
+  // Dig in first: say how the building is going, and when the fighting starts.
+  const build = buildTurns(m);
+  if (build > 0 && m.turnNo <= build) m.events.push({ type: "build", left: Math.ceil((build - m.turnNo + 1) / m.teams) - 1 });
+  else if (build > 0 && m.turnNo === build + 1) m.events.push({ type: "fight" });
   if (m.golf) {
     // Golf: no crates, no rising water, no farm.
     return;
@@ -145,11 +159,13 @@ export function startTurn(m: Match, next: Chicken) {
     m.fires = [];
     m.events.push({ type: "douse" });
   }
-  if (m.rules.events && m.turnNo > 3 && m.turnNo % 3 === 1) farmEvent(m, next);
+  // While the squads dig in, the farm leaves them be: no events and no crates.
+  const fight = m.turnNo - buildTurns(m);
+  if (m.rules.events && fight > 3 && fight % 3 === 1) farmEvent(m, next);
   const late = suddenDeath(m);
   // Once the water is rising, crates come down more often: something to scramble for at the end.
   const every = late && m.rules.crateEvery > 0 ? Math.min(m.rules.crateEvery, 2) : m.rules.crateEvery;
-  if (every > 0 && m.turnNo > 2 && m.turnNo % every === 0 && m.crates.length < (late ? 4 : 3)) dropCrate(m);
+  if (every > 0 && fight > 2 && fight % every === 0 && m.crates.length < (late ? 4 : 3)) dropCrate(m);
   if (late) {
     const first = m.turnNo === suddenDeathTurn(m) + 1;
     if (first) paceRise(m);
@@ -195,7 +211,7 @@ function snowfall(m: Match) {
 }
 
 /** The last turn before the water starts to rise. */
-const suddenDeathTurn = (m: Match) => Math.round(m.rules.suddenDeath * (mapById(m.mapId).suddenDeathScale ?? 1));
+const suddenDeathTurn = (m: Match) => Math.round(m.rules.suddenDeath * (mapById(m.mapId).suddenDeathScale ?? 1)) + buildTurns(m);
 
 /** Whether the water is rising yet. */
 const suddenDeath = (m: Match) => m.turnNo > suddenDeathTurn(m);
@@ -261,6 +277,8 @@ function settled(m: Match): boolean {
     m.drums.every((d) => d.fuse < 0 && d.vy === 0) &&
     m.crates.every((c) => c.grounded) &&
     m.fox === null &&
+    m.hawk === null &&
+    m.decoys.every((d) => d.vy === 0) &&
     m.fruit.every((f) => !f.falling)
   );
 }
@@ -428,7 +446,8 @@ export function step(m: Match, input: Input = NO_INPUT) {
   }
   // The twine comes away once the turn and the retreat are over.
   if (m.phase !== "turn" && m.retreat === 0) for (const b of m.birds) if (b.rope) letGo(m, b);
-  for (const b of m.birds) if (b.alive) moveBird(m, b);
+  // A bird in the hawk's talons goes where the hawk goes.
+  for (const b of m.birds) if (b.alive && !(m.hawk?.carry && m.hawk.target === b.id)) moveBird(m, b);
   if (m.plane) movePlane(m);
   for (const mill of m.windmills) mill.angle += millTurn(m);
   if (m.springs.length) moveSprings(m);
@@ -440,6 +459,8 @@ export function step(m: Match, input: Input = NO_INPUT) {
   if (m.bales.length) moveBales(m);
   if (m.eggs.length) moveEggs(m);
   if (m.fox) moveFox(m);
+  if (m.hawk) moveHawk(m);
+  if (m.decoys.length) moveDecoys(m);
   if (m.fruit.length) moveFruit(m);
   if (m.phase === "turn" && !fit(m.birds[m.active])) endTurn(m);
   if (m.phase === "flight" && m.shots.length === 0) endTurn(m);

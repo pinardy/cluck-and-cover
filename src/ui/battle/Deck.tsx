@@ -1,5 +1,5 @@
 import type { MutableRefObject, RefObject } from "react";
-import { CORN_PRICE, DUSTER, ITEMS, ITEM_IDS, type ItemId, type WeaponDef, type WeaponId } from "../../game";
+import { CORN_PRICE, DUSTER, ITEMS, ITEM_IDS, MOUND, type ItemId, type WeaponDef, type WeaponId } from "../../game";
 import { hint } from "../controls";
 import { ItemIcon } from "../ItemIcon";
 import type { Prefs } from "../settings";
@@ -192,7 +192,16 @@ export function Deck({ hud, prefs, padOn, coach, held, deckRef, gaugeRef, walkRe
               </span>
             </div>
           )}
-          {!hud?.golf && <div className="row">
+          {hud?.building && !hud.golf && (
+            <div className="row">
+              <button className="shot on" title={`${MOUND.name}: ${MOUND.blurb}`} aria-label={`${MOUND.name}: ${MOUND.blurb}`} disabled={!mine}>
+                <ShotIcon kind="clod" />
+                <span>Mound</span>
+                <b className="endless" title="Never runs out while digging in" aria-label="never runs out">∞</b>
+              </button>
+            </div>
+          )}
+          {!hud?.golf && !hud?.building && <div className="row">
             <button className={`shot ${hud?.weapon === 0 ? "on" : ""}`} {...shotButton("egg", () => (held.current.weapon = 0), mine)}>
               <ShotIcon kind="egg" />
               <span>Egg</span>

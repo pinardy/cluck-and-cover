@@ -1,4 +1,4 @@
-import { makeBird } from "./birds";
+import { makeBird, noItems } from "./birds";
 import { decodeField, fieldMap } from "./field";
 import { mapById } from "./maps";
 import { makeRandom, nextRandom } from "./rng";
@@ -46,7 +46,6 @@ export const DEFAULT_RULES: Rules = {
 
 /** How far the tide comes up above its usual line, at its highest. */
 
-const noItems = (): Record<ItemId, number> => ({ boost: 0, nest: 0, plank: 0, twine: 0 });
 
 interface Spot {
   x: number;
@@ -181,6 +180,11 @@ export function createMatch(setup: Setup): Match {
       // With corn in the rules, items are bought, not handed out.
       else if (!setup.rules.corn && !golf) items[ITEM_IDS[Math.floor(rnd() * ITEM_IDS.length)]] = 1;
       for (const [k, n] of Object.entries(perkItems(perks)) as [ItemId, number][]) items[k] += n;
+      // Digging in: everyone gets a plank and a shovel to build with.
+      if (setup.rules.digIn && !golf) {
+        items.plank++;
+        items.shovel++;
+      }
       const bird = makeBird(birds.length, def, team, spot.x, spot.y, {
         hp, maxHp: full, ammo: setup.ammo?.[team]?.[i] ?? def.ammo, items, facing: spot.x < map.w / 2 ? 1 : -1, delay: Math.floor(rnd() * 30),
       });
@@ -284,7 +288,7 @@ export function createMatch(setup: Setup): Match {
           strokes: setup.teams.map(() => 0), ball: setup.teams.map(() => null), holed: setup.teams.map(() => false),
         }
       : null,
-    side, fox: null, trees, fruit, bales, eggs, corn: setup.teams.map(() => 0), fuse: 0, waterBase: map.waterY, riseStep: RISE, spotted: [],
+    side, fox: null, hawk: null, decoys: [], trees, fruit, bales, eggs, corn: setup.teams.map(() => 0), fuse: 0, waterBase: map.waterY, riseStep: RISE, spotted: [],
     mapId: map.id, seed: setup.seed, rules: setup.rules, terrain, waterY: map.waterY, birds, shots: [], mines: [], crates: [], drums, fires: [],
     phase: "turn", retreat: 0, spent: 0, burnt: false, swum: false, tick: 0, turnNo: 0, active: 0, lastOf: setup.teams.map(() => -1), teams,
     wind: 0, windMax: map.windMax, clock: 0, stamina: 0,

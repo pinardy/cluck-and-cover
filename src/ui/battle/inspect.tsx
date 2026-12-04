@@ -29,11 +29,15 @@ export function describeBird(m: Match, setup: Setup, b: Chicken, squad: string):
     b.id === m.active && m.phase !== "over" && "Up now",
     b.shield && "Sitting in a nest",
     b.braced && "Dug in",
-    b.dizzy > 0 && "Seeing stars",
+    b.dizzy > 0 && (b.frozen ? "Frozen solid" : "Seeing stars"),
+    b.sticky > 0 && "Stuck in honey",
     b.swim >= 0 && (b.def.swims ? "Swimming" : "Treading water"),
     b.soaked > 0 && "Soaked",
     b.raging && "Raging",
     b.rope && "Hanging on twine",
+    m.hawk?.carry && m.hawk.target === b.id && "Carried off by a hawk",
+    b.def.fireproof && "Fireproof",
+    b.def.clearHead && "Clear-headed",
     m.rules.fury !== false && b.fury >= 100 && "Fury full: next signature shot is a super one",
   ].filter(Boolean) as string[];
   return {

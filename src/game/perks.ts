@@ -4,7 +4,7 @@ import { ALT_SIGNATURE } from "./weapons";
 // Perks: small, lasting edges a bird earns by levelling up (in "Your flock"), or a squad picks
 // up along the long road. A battle carries them in its setup, so a replay plays the same.
 
-export type PerkId = "legs" | "arm" | "tough" | "ammo" | "nest" | "boost" | "twine" | "steady" | "heavy" | "thick";
+export type PerkId = "legs" | "arm" | "tough" | "ammo" | "nest" | "boost" | "twine" | "steady" | "heavy" | "thick" | "digger" | "scarecrow" | "fireproof" | "clear";
 
 interface PerkDef {
   id: PerkId;
@@ -23,6 +23,10 @@ export const PERKS: Record<PerkId, PerkDef> = {
   steady: { id: "steady", name: "Short fuse", blurb: "Starts every battle with its fury two-thirds full." },
   heavy: { id: "heavy", name: "Heavyweight", blurb: "Blasts shove it barely half as far." },
   thick: { id: "thick", name: "Thick nest", blurb: "Its nest stops all of a blast’s shove, not half." },
+  digger: { id: "digger", name: "Digger", blurb: "Starts every battle with a shovel." },
+  scarecrow: { id: "scarecrow", name: "Scarecrow maker", blurb: "Starts every battle with a scarecrow." },
+  fireproof: { id: "fireproof", name: "Fireproof", blurb: "Fire never burns it." },
+  clear: { id: "clear", name: "Clear head", blurb: "Never dizzy, stuck in honey or frozen." },
 };
 
 export const PERK_IDS = Object.keys(PERKS) as PerkId[];
@@ -38,6 +42,8 @@ export function withPerks(def: ChickenDef, perks: readonly string[] = []): Chick
     else if (p === "ammo") d.ammo += 1;
     else if (p === "heavy") d.heavy = (d.heavy ?? 1) * 0.55;
     else if (p === "thick") d.thickNest = true;
+    else if (p === "fireproof") d.fireproof = true;
+    else if (p === "clear") d.clearHead = true;
     else if (p === "trail") d.trail = true;
     // Its second signature shot, in place of the first.
     else if (p === "alt") d.signature = ALT_SIGNATURE[d.id.replace(/\^.*$/, "").replace(/\*$/, "")] ?? d.signature;
@@ -48,7 +54,11 @@ export function withPerks(def: ChickenDef, perks: readonly string[] = []): Chick
 /** Items the perks hand out at the start of a battle. */
 export function perkItems(perks: readonly string[] = []): Partial<Record<ItemId, number>> {
   const out: Partial<Record<ItemId, number>> = {};
-  for (const p of perks) if (p === "nest" || p === "boost" || p === "twine") out[p] = (out[p] ?? 0) + 1;
+  for (const p of perks) {
+    if (p === "nest" || p === "boost" || p === "twine") out[p] = (out[p] ?? 0) + 1;
+    else if (p === "digger") out.shovel = (out.shovel ?? 0) + 1;
+    else if (p === "scarecrow") out.decoy = (out.decoy ?? 0) + 1;
+  }
   return out;
 }
 

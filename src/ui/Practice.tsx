@@ -55,7 +55,7 @@ export function Practice({ extra, bird: first, mapId: firstMap, onStart, onBack 
 
 export function PracticeBattle({ shell, screen }: Route<"practice-battle">) {
   const [setup] = useState((): MatchSetup => ({
-    mapId: screen.mapId, seed: screen.n * 7919, teams: [shell.dress([[screen.bird]])[0], ["dummy"]], first: 0, items: [{ boost: 3, nest: 3, plank: 3, twine: 3 }, {}], dusters: [1, 0],
+    mapId: screen.mapId, seed: screen.n * 7919, teams: [shell.dress([[screen.bird]])[0], ["dummy"]], first: 0, items: [{ boost: 3, nest: 3, plank: 3, twine: 3, shovel: 3, decoy: 3 }, {}], dusters: [1, 0],
     rules: { ...DEFAULT_RULES, practice: true, turnSeconds: 0, crateEvery: 0, suddenDeath: 9999, retreatSeconds: 0 },
   }));
   return (

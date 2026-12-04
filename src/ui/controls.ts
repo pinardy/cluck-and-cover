@@ -6,7 +6,7 @@ import type { Prefs } from "./settings";
 export type Action =
   | "left" | "right" | "up" | "down" | "fire" | "jump"
   | "peck" | "kick" | "brace" | "lay" | "shot" | "spin"
-  | "boost" | "nest" | "plank" | "twine" | "recentre" | "fit" | "pause";
+  | "boost" | "nest" | "plank" | "twine" | "shovel" | "decoy" | "recentre" | "fit" | "pause";
 
 interface ActionDef {
   id: Action;
@@ -33,6 +33,8 @@ export const ACTIONS: ActionDef[] = [
   { id: "nest", label: "Nest", key: "Digit4" },
   { id: "plank", label: "Plank", key: "Digit5" },
   { id: "twine", label: "Twine", key: "Digit6" },
+  { id: "shovel", label: "Shovel", key: "Digit7" },
+  { id: "decoy", label: "Scarecrow", key: "Digit8" },
   { id: "recentre", label: "Back to the bird", key: "KeyC" },
   { id: "fit", label: "Whole field", key: "KeyV", pad: 8 },
   { id: "pause", label: "Pause", key: "KeyP", pad: 9 },
