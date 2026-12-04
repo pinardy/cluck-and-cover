@@ -380,6 +380,34 @@ describe("the beehive meadow", () => {
     expect(high(HONEY)).toBeLessThan(onGrass * 0.5);
   });
 
+  const cpuTurn = (m: ReturnType<typeof calm>) => {
+    const cpu = new Cpu("hard", 3);
+    for (let i = 0; i < 4000 && !m.fired; i++) step(m, cpu.input(m));
+  };
+
+  it("the CPU walks off honey rather than throw from it", () => {
+    const m = calm("meadow", {}, [["pip"], ["dot"]]);
+    const floor = flatten(m);
+    const me = m.birds[m.active];
+    me.x = 400;
+    foe(m).x = 1000;
+    m.drums = [];
+    fillRect(m.terrain, 360, floor, 440, floor + 10, HONEY);
+    cpuTurn(m);
+    expect(Math.abs(me.x - 400)).toBeGreaterThan(40);
+  });
+
+  it("the CPU does not stay the nearest bird to a hive", () => {
+    const m = calm("meadow", {}, [["pip"], ["dot"]]);
+    const floor = flatten(m);
+    const me = m.birds[m.active];
+    me.x = 400;
+    foe(m).x = 1000;
+    m.drums = [{ x: 440, y: floor, vy: 0, fuse: -1, by: -1, hive: true }];
+    cpuTurn(m);
+    expect(Math.abs(me.x - 440)).toBeGreaterThan(110);
+  });
+
   it("the CPU does not let the bees out next to itself", () => {
     const m = calm("meadow", {}, [["pip"], ["dot"]]);
     const floor = flatten(m);

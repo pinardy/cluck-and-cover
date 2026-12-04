@@ -1,12 +1,12 @@
 import { nextRandom } from "./rng";
 import { bodyOf } from "./roster";
-import { COMBO_BONUS, CORN_PRICE, DRUM_H, allies, building, signatureOf, superOf, visibleTo } from "./core";
+import { COMBO_BONUS, CORN_PRICE, DRUM_H, allies, building, signatureOf, superOf, underfoot, visibleTo } from "./core";
 import { DECOY_H, DECOY_R, SWARM_STING, swarmTarget } from "./farmyard";
 import { peckTarget, stepAlong, twineHook } from "./moves";
 import { advanceShot, swappable, trialShot, type Impact } from "./shots";
 import { step } from "./step";
 import { cloneMatch } from "./solve";
-import { groundBelow, solidAt } from "./terrain";
+import { HONEY, groundBelow, solidAt } from "./terrain";
 import { NO_INPUT, type Chicken, type Crate, type Input, type Match, type WeaponDef } from "./types";
 import { AIM_MAX, AIM_MIN, CHARGE_TICKS, DRUM_BLAST, DUSTER_BOMB, SEED, WEAPONS } from "./weapons";
 
@@ -390,6 +390,24 @@ function safeAhead(m: Match, b: Chicken, dir: 1 | -1): boolean {
   return true;
 }
 
+/**
+ * What standing here costs a bird by its next turn, as a (negative) score: honey underfoot means only
+ * hopping and heavy going; being the nearest bird to a standing beehive means the bees, if the other
+ * side lets them out.
+ */
+function risk(m: Match, b: Chicken): number {
+  let r = underfoot(m, b) === HONEY ? -10 : 0;
+  for (const d of m.drums) {
+    if (!d.hive || d.fuse >= 0) continue;
+    const hy = d.y - DRUM_H / 2;
+    const mine = Math.hypot(b.x - d.x, b.y - bodyOf(b).centre - hy);
+    if (mine > 120) continue;
+    const nearest = m.birds.every((o) => o.id === b.id || !fit(o) || Math.hypot(o.x - d.x, o.y - bodyOf(o).centre - hy) > mine);
+    if (nearest) r -= SWARM_STING;
+  }
+  return r;
+}
+
 /** Highest a hop can get a bird up a ledge. */
 const HOP = 40;
 
@@ -402,9 +420,11 @@ function ghostWalk(m: Match, ghost: Chicken, dir: 1 | -1, limit: number, stopAt?
   let hops = 0;
   while (walked + hops * 22 < limit && ghost.grounded && safeAhead(m, ghost, dir)) {
     if (stopAt !== undefined && Math.abs(ghost.x - stopAt) < 6) break;
+    // Honey takes three times the legs.
+    const cost = underfoot(m, ghost) === HONEY ? 3 : 1;
     const went = stepAlong(m, ghost, dir, 2);
     if (went >= 1) {
-      walked += went;
+      walked += went * cost;
       continue;
     }
     // Blocked. Is there somewhere to stand a hop up and along?
@@ -609,10 +629,12 @@ export class Cpu {
       this.special = special;
       return;
     }
-    const pick: Pick = { score: here.score, move: null };
+    // Staying put is worth the shot from here, less what this spot may cost by next turn.
+    const stay = risk(m, me);
+    const pick: Pick = { score: here.score + stay, move: null };
     yield* this.toHill(m, me, pick);
     yield* this.toCrates(m, me, pick);
-    if (!pick.move && here.score < (mind.pushy ? 20 : 8) && m.stamina > 30) yield* this.lookNearby(m, me, pick);
+    if (!pick.move && (here.score < (mind.pushy ? 20 : 8) || stay < 0) && m.stamina > 30) yield* this.lookNearby(m, me, pick);
     if (!pick.move && pick.score <= 0 && m.stamina > 40) yield* this.closeIn(m, me, pick);
     // Still nothing much, and some twine: try swinging somewhere better (played through on a copy of the battle).
     if (!pick.move && pick.score < 12 && me.items.twine > 0 && m.stamina > 0) {
@@ -711,11 +733,13 @@ export class Cpu {
   private *lookNearby(m: Match, me: Chicken, pick: Pick): Generator<void, void> {
     for (const d of [1, -1] as const) {
       const ghost: Chicken = { ...me };
-      const far = ghostWalk(m, ghost, d, Math.min(110, m.stamina - 10));
+      // From somewhere bad to stand (honey's heavy going, say), look a little further.
+      const far = ghostWalk(m, ghost, d, Math.min(risk(m, me) < 0 ? 170 : 110, m.stamina - 10));
       if (far < 24 || !ghost.grounded) continue;
       const there = yield* bestShot(m, ghost);
-      if (there.score > pick.score + 6) {
-        pick.score = there.score;
+      const worthIt = there.score + risk(m, ghost);
+      if (worthIt > pick.score + 6) {
+        pick.score = worthIt;
         pick.move = { dir: d, far };
       }
     }
@@ -733,8 +757,8 @@ export class Cpu {
     const closer = Math.hypot(near.x - me.x, near.y - me.y) - Math.hypot(near.x - ghost.x, near.y - ghost.y);
     if (far >= 30 && closer > 25) {
       const there = yield* bestShot(m, ghost);
-      // Worth going even for the same shot, for being nearer next time.
-      if (there.score > pick.score - 15) pick.move = { dir, far, to: ghost.x };
+      // Worth going even for the same shot, for being nearer next time (but not onto honey, or by a hive).
+      if (there.score + risk(m, ghost) > pick.score - 15) pick.move = { dir, far, to: ghost.x };
     }
   }
 
