@@ -71,8 +71,8 @@ export function playOut(mapId: string, seed: number, maxTicks = 60 * 60 * 12): M
   return m;
 }
 
-/** Chapter two's stages from `from` up to `to`: each builds, and a CPU on each side plays it to the end. */
-export function stageBattles(from: number, to: number) {
+/** Chapter two's stages from `from` up to `to` (or the end): each builds, and a CPU on each side plays it to the end. */
+export function stageBattles(from: number, to?: number) {
   for (const stage of FARM_STAGES.slice(from, to)) {
     it(`${stage.id} builds, and a CPU on each side plays it to the end`, () => {
       const setup = stageSetup(stage, ["pip", "rusty", "dot"], 5);
