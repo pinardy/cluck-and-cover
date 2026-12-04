@@ -2,7 +2,7 @@ export * from "./types";
 export { MAPS, TRAINING, TRAINING_MARKS, lookOf, mapById } from "./maps";
 export { ROSTER, BOSS, SPUR_PLAYABLE, BODY, bodyOf, BREED_TRAIT, GOBBLER, baseId, chickenById } from "./roster";
 export { WEAPONS, ITEMS, ITEM_IDS, DUSTER, MOUND, ALT_SIGNATURE } from "./weapons";
-export { HARD, DIRT, MUD, SNOW, groundBelow } from "./terrain";
+export { HARD, DIRT, MUD, SNOW, HONEY, groundBelow } from "./terrain";
 export { createMatch, fieldRoom, DEFAULT_RULES, type Setup } from "./state";
 export { step, turnQueue, roundQueue } from "./step";
 export { DRUM_R, DRUM_H, CORN_PRICE, HATCH_TURNS, FOG_SIGHT, muzzle, weaponOf, signatureOf, canMove, visibleTo, building } from "./core";

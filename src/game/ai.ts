@@ -1,7 +1,7 @@
 import { nextRandom } from "./rng";
 import { bodyOf } from "./roster";
 import { COMBO_BONUS, CORN_PRICE, DRUM_H, allies, building, signatureOf, superOf, visibleTo } from "./core";
-import { DECOY_H, DECOY_R } from "./farmyard";
+import { DECOY_H, DECOY_R, SWARM_STING, swarmTarget } from "./farmyard";
 import { peckTarget, stepAlong, twineHook } from "./moves";
 import { advanceShot, swappable, trialShot, type Impact } from "./shots";
 import { step } from "./step";
@@ -146,7 +146,14 @@ function worth(m: Match, me: Chicken, w: WeaponDef, hit: Impact): number {
   if (!w.fill) {
     for (const d of m.drums) {
       if (d.fuse < 0 && Math.hypot(d.x - hit.x, d.y - DRUM_H / 2 - hit.y) < reach + 11) {
-        total += blastValue(m, me, d.x, d.y - DRUM_H / 2, DRUM_BLAST.blast * 1.3, DRUM_BLAST.damage, DRUM_BLAST.knock);
+        if (d.hive) {
+          // A beehive: the bees sting whoever is nearest, which had better not be one of ours.
+          const stung = swarmTarget(m, d.x, d.y - DRUM_H / 2);
+          if (stung >= 0) {
+            const b = m.birds[stung];
+            total += allies(m, me.team, b.team) ? -SWARM_STING * 1.6 : SWARM_STING + (b.hp <= SWARM_STING ? 40 : 0);
+          }
+        } else total += blastValue(m, me, d.x, d.y - DRUM_H / 2, DRUM_BLAST.blast * 1.3, DRUM_BLAST.damage, DRUM_BLAST.knock);
       }
     }
   }

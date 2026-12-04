@@ -1,7 +1,7 @@
 // Birds moving: walking, jumping, falling, swimming, swinging on twine, items, pecks and kicks.
 import { mapById } from "./maps";
 import { bodyOf } from "./roster";
-import { HARD, MUD, SOIL, carve, solidAt } from "./terrain";
+import { HARD, HONEY, MUD, SOIL, carve, solidAt } from "./terrain";
 import { type Chicken, type Input, type ItemId, type Match } from "./types";
 import { placeDecoy } from "./farmyard";
 import { CLIMB, DRUM_H, DRUM_R, FLAP_COST, GLIDE_FALL, JUMP_COST, KICK_COST, PECK_REACH, PLANK_LENGTH, RETREAT_WALK, SAFE_FALL, TWINE_REACH, birdGravity, clamp, fit, hurt, knockOut, muzzle, onIce, underfoot, unseat } from "./core";
@@ -339,9 +339,9 @@ export function legs(m: Match, b: Chicken, inp: Input) {
     } else if (b.vx === 0) {
       b.facing = inp.move;
       if (m.stamina > 0) {
-        // Deep straw takes twice the legs.
+        // Deep straw and mud take twice the legs, honey three times.
         const under = underfoot(m, b);
-        const cost = (mapById(m.mapId).deep && under === SOIL) || under === MUD ? 2 : 1;
+        const cost = under === HONEY ? 3 : (mapById(m.mapId).deep && under === SOIL) || under === MUD ? 2 : 1;
         const went = stepAlong(m, b, inp.move, Math.min(b.def.walk, m.stamina / cost));
         m.stamina = Math.max(0, m.stamina - went * cost);
         m.spent += went * 0.25;
@@ -352,10 +352,12 @@ export function legs(m: Match, b: Chicken, inp: Input) {
   // Stuck in honey: no jumping or fluttering this turn.
   if (inp.jump && !(b.sticky === 2 && b.id === m.active)) {
     if (b.grounded && m.stamina >= JUMP_COST) {
+      // Off honey, only a hop.
+      const hop = underfoot(m, b) === HONEY ? 0.55 : 1;
       m.stamina -= JUMP_COST;
       b.grounded = false;
       b.y -= 1;
-      b.vy = -b.def.jump;
+      b.vy = -b.def.jump * hop;
       b.vx = b.facing * 2 + (onIce(m, b) ? b.vx : 0);
       b.fallSpeed = 0;
       m.events.push({ type: "jump", bird: b.id });

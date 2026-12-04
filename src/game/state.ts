@@ -5,7 +5,7 @@ import { makeRandom, nextRandom } from "./rng";
 import { chickenById } from "./roster";
 import { DRUM_R, RISE, TIDE_HIGH } from "./core";
 import { beginTurn, startTurn, turnQueue } from "./step";
-import { MUD, SOIL, groundBelow, makeTerrain, solidAt } from "./terrain";
+import { HONEY, MUD, SOIL, groundBelow, makeTerrain, solidAt } from "./terrain";
 import type { Bale, Egg, Fruit, Tree, Chicken, Drum, ItemId, Match, Rules, Spring, Terrain, Windmill } from "./types";
 import { perkFury, perkItems, withPerks } from "./perks";
 import { ITEM_IDS } from "./weapons";
@@ -96,8 +96,9 @@ export function createMatch(setup: Setup): Match {
   const teams = setup.teams.length;
   const tides = !!(setup.rules.tides || map.tides);
 
-  // Mud: a few soft patches on the surface, a hand's depth deep.
-  for (let i = 0; i < (map.mud ?? 0); i++) {
+  // Mud, and the meadow's honey: a few soft patches on the surface, a hand's depth deep.
+  const patches = [...Array<number>(map.mud ?? 0).fill(MUD), ...Array<number>(map.honey ?? 0).fill(HONEY)];
+  for (const material of patches) {
     // Somewhere with ground above the water to lie on.
     let cx = 0;
     for (let tries = 0; tries < 12; tries++) {
@@ -110,7 +111,7 @@ export function createMatch(setup: Setup): Match {
       const top = groundBelow(terrain, x, 0, map.waterY + 20);
       if (top < 0 || terrain.solid[top * terrain.w + x] !== SOIL) continue;
       const depth = Math.round(12 * Math.sqrt(1 - ((x - cx) / half) ** 2));
-      for (let y = top; y < top + depth; y++) if (terrain.solid[y * terrain.w + x] === SOIL) terrain.solid[y * terrain.w + x] = MUD;
+      for (let y = top; y < top + depth; y++) if (terrain.solid[y * terrain.w + x] === SOIL) terrain.solid[y * terrain.w + x] = material;
     }
   }
 
@@ -206,6 +207,15 @@ export function createMatch(setup: Setup): Match {
     const y = Math.min(groundBelow(terrain, s.x - DRUM_R + 2, s.y - 20, s.y + 20), groundBelow(terrain, s.x + DRUM_R - 2, s.y - 20, s.y + 20), s.y);
     drums.push({ x: s.x, y: y < 0 ? s.y : y, vy: 0, fuse: -1, by: -1 });
   }
+  // Beehives stand the same way, in the meadow. They ride along with the drums.
+  if (!setup.drums) {
+    const hiveSpots = pick(all.filter((s) => [...taken, ...drums].every((o) => Math.hypot(o.x - s.x, o.y - s.y) > 110)), map.hives ?? 0, [...taken, ...drums], rnd);
+    for (const s of hiveSpots) {
+      if (s.y < 0) continue;
+      const y = Math.min(groundBelow(terrain, s.x - DRUM_R + 2, s.y - 20, s.y + 20), groundBelow(terrain, s.x + DRUM_R - 2, s.y - 20, s.y + 20), s.y);
+      drums.push({ x: s.x, y: y < 0 ? s.y : y, vy: 0, fuse: -1, by: -1, hive: true });
+    }
+  }
 
   // Round bales, standing on open ground away from everyone.
   const bales: Bale[] = [];
@@ -288,7 +298,7 @@ export function createMatch(setup: Setup): Match {
           strokes: setup.teams.map(() => 0), ball: setup.teams.map(() => null), holed: setup.teams.map(() => false),
         }
       : null,
-    side, fox: null, hawk: null, decoys: [], trees, fruit, bales, eggs, corn: setup.teams.map(() => 0), fuse: 0, waterBase: map.waterY, riseStep: RISE, spotted: [],
+    side, fox: null, hawk: null, decoys: [], swarms: [], trees, fruit, bales, eggs, corn: setup.teams.map(() => 0), fuse: 0, waterBase: map.waterY, riseStep: RISE, spotted: [],
     mapId: map.id, seed: setup.seed, rules: setup.rules, terrain, waterY: map.waterY, birds, shots: [], mines: [], crates: [], drums, fires: [],
     phase: "turn", retreat: 0, spent: 0, burnt: false, swum: false, tick: 0, turnNo: 0, active: 0, lastOf: setup.teams.map(() => -1), teams,
     wind: 0, windMax: map.windMax, clock: 0, stamina: 0,

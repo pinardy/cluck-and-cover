@@ -313,7 +313,7 @@ export function record(prev: Records, rep: BattleReport): { next: Records; earne
 // Field codes: a field's short name and its seed, so a field can be passed on and played again.
 
 const SHORT: Record<string, string> = {
-  barnyard: "BARN", cornfield: "CORN", henhouse: "HENS", rooftop: "ROOF", pond: "POND", burrows: "MOLE", haystacks: "HAYS", winter: "SNOW", orchard: "ORCH", silo: "SILO",
+  barnyard: "BARN", cornfield: "CORN", henhouse: "HENS", rooftop: "ROOF", pond: "POND", burrows: "MOLE", haystacks: "HAYS", winter: "SNOW", orchard: "ORCH", silo: "SILO", meadow: "BEES",
 };
 
 const SEED_LIMIT = 36 ** 5;

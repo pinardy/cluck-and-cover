@@ -147,6 +147,7 @@ export function HowTo({ onClose }: { onClose(): void }) {
             <li>Down the mole burrows the groundwater starts rising sooner.</li>
             <li>In the orchard, a blast near an apple tree shakes the apples down: they hurt whoever they land on, and an apple on the ground is food.</li>
             <li>The grain silo is steel: only a direct hit dents it, and shots glance off it (twice at most) before they go off. Lob over it, or bank a shot off it.</li>
+            <li>The beehive meadow has hives standing about. A blast lets the bees out, and they chase down and sting whichever bird is nearest, friend or foe. Its honey-soaked patches take three times the legs to cross, and only let a bird hop.</li>
             <li>The pond, the barnyard and the orchard have patches of mud: a shot that lands in mud goes off small, and walking through it uses twice the legs.</li>
             <li>The barnyard, the cornfield and the haystacks have round bales. A blast sets one rolling; it rolls downhill and flattens anyone in its way.</li>
             <li>On the pond, the tide comes in and goes out again every few turns.</li>

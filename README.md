@@ -11,7 +11,7 @@ The birds and their art come from [Pecking Order](https://github.com/pinardy/pec
 ## ✨ Core features
 
 - 🥚 **Thirteen birds**, each with a plain egg and a signature shot (a second one unlocks as they level up): honey that sticks feet, frost that freezes, eggs that swap birds round.
-- 🗺️ **Ten seeded battlefields** with ground that every blast digs into, plus wind, water, fire, fog and snow.
+- 🗺️ **Eleven seeded battlefields** with ground that every blast digs into, plus wind, water, fire, fog and snow.
 - 🤝 **Team play:** combos, shoves and fury, with items (shovels and scarecrows among them) and close-range moves like peck, kick and brace.
 - 🏗️ **Dig in first:** an optional opening of two building rounds, before the farm's hawks, foxes and mudslides join in.
 - 🤖 **A CPU opponent** with three personalities and a level that adapts to you.
