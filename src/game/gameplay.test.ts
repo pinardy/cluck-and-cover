@@ -403,6 +403,52 @@ describe("the beehive meadow", () => {
   });
 });
 
+describe("the straw bully", () => {
+  const bullied = (gap: number) => {
+    const m = calm("barnyard", {}, [["clover"], ["bully"]]);
+    const floor = flatten(m);
+    const [me, bully] = m.birds;
+    me.x = 400;
+    bully.x = 400 + gap;
+    bully.y = me.y = floor;
+    return { m, me, bully };
+  };
+
+  it("walks at the nearest bird on its turn and pecks it, whatever the input says", () => {
+    const { m, me, bully } = bullied(120);
+    step(m, { ...NO_INPUT, pass: true });
+    const seen = [...untilNextTurn(m), ...untilNextTurn(m)];
+    expect(seen.some((e) => e.type === "peck" && e.bird === bully.id && e.target === me.id)).toBe(true);
+    expect(me.hp).toBeLessThan(me.maxHp);
+  });
+
+  it("frozen, it cannot take a step and gives its turn up; stuck in honey, it only gets half as far", () => {
+    const frozen = bullied(120);
+    frozen.bully.dizzy = 1;
+    frozen.bully.frozen = true;
+    step(frozen.m, { ...NO_INPUT, pass: true });
+    const x = frozen.bully.x;
+    expect([...untilNextTurn(frozen.m), ...untilNextTurn(frozen.m)].some((e) => e.type === "peck")).toBe(false);
+    expect(frozen.bully.x).toBe(x);
+    expect(frozen.m.birds[frozen.m.active].id).toBe(frozen.me.id);
+
+    const stuck = bullied(160);
+    stuck.bully.sticky = 1;
+    step(stuck.m, { ...NO_INPUT, pass: true });
+    expect([...untilNextTurn(stuck.m), ...untilNextTurn(stuck.m)].some((e) => e.type === "peck")).toBe(false);
+    expect(stuck.bully.x).toBeLessThan(400 + 160);
+    expect(stuck.bully.x).toBeGreaterThan(400 + 160 - stuck.bully.def.stamina / 2 - 4);
+  });
+
+  it("is never dizzy from a hard hit", () => {
+    const { m, bully } = bullied(300);
+    drop(m, "egg", bully.x, bully.y - 12);
+    untilNextTurn(m);
+    expect(bully.dizzy).toBe(0);
+    expect(bully.hp).toBeLessThan(bully.maxHp - 30);
+  });
+});
+
 describe("whole battles", () => {
   it("CPU battles with the new birds, digging in, farm events and fog all finish", () => {
     for (const [seed, weather] of [[11, "clear"], [12, "fog"]] as const) {

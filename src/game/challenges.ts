@@ -29,14 +29,20 @@ export interface Challenge {
   drums?: number[];
   /** Cannot be done without the bird's signature shot (the tests prove this too). */
   needsShot?: boolean;
+  /** The bird's perks: "alt" for its second signature shot. */
+  perks?: string[];
+  /** Cannot be done with the bird's first signature shot either, only its second (the tests prove this too). */
+  onlyAlt?: boolean;
+  /** What the dummies are: straw dummies that stand there, or straw bullies that come and peck. */
+  foe?: "dummy" | "bully";
   map: MapDef;
 }
 
 const W = 1400;
 const H = 900;
 
-const field = (id: string, look: string, waterY: number, build: MapDef["build"]): MapDef => {
-  const def: MapDef = { id, name: "", blurb: "", w: W, h: H, waterY, windMax: 1, drink: "the water", twist: "", look, build };
+const field = (id: string, look: string, waterY: number, build: MapDef["build"], more: Partial<MapDef> = {}): MapDef => {
+  const def: MapDef = { id, name: "", blurb: "", w: W, h: H, waterY, windMax: 1, drink: "the water", twist: "", look, build, ...more };
   registerMap(def);
   return def;
 };
@@ -146,6 +152,36 @@ export const CHALLENGES: readonly Challenge[] = [
       fillRect(t, 700, 380, 960, 640, HARD);
     }),
   },
+  {
+    id: "stand-off", name: "Stand-off",
+    brief: "A straw bully is coming to peck Clover off the cliff. Stop it before it gets there. Two throws.",
+    hint: "Clover’s honey pot sticks a bird’s feet: on its next turn it only gets half as far. Splat the bully first, then finish it.",
+    bird: "clover", ammo: 1, throws: 2, wind: 0, at: 300, dummies: [460], dummyHp: 50, foe: "bully", needsShot: true,
+    map: field("ch-standoff", "meadow", 850, (t) => {
+      fillBelow(t, (x) => (x < 288 ? H : flat(640)(x)), SOIL);
+    }),
+  },
+  {
+    id: "cold-feet", name: "Cold feet",
+    brief: "The bully is almost on top of Clover. Honey will not hold it back from here. Two throws.",
+    hint: "A cold snap freezes a bird solid: on its next turn it cannot take a single step. It is Clover’s second shot.",
+    bird: "clover", perks: ["alt"], ammo: 1, throws: 2, wind: 0, at: 300, dummies: [362], dummyHp: 50, foe: "bully", needsShot: true, onlyAlt: true,
+    map: field("ch-cold", "winter", 850, (t) => {
+      fillBelow(t, (x) => (x < 288 ? H : flat(640)(x)), SOIL);
+    }),
+  },
+  {
+    id: "musical-chairs", name: "Musical chairs",
+    brief: "One dummy out on the jetty, one down a hole right beside Scramble. Both in the water. Three throws, one of them a Mix-up.",
+    hint: "A Mix-up swaps the two birds nearest where it lands, Scramble too if she is one of them. Get the one in the hole up to the cliff edge.",
+    bird: "scramble", perks: ["alt"], ammo: 1, throws: 3, wind: 0, at: 670, dummies: [300, 768], dummyHp: 120, needsShot: true,
+    map: field("ch-chairs", "pond", 790, (t) => {
+      fillBelow(t, (x) => (x < 656 ? H : flat(600)(x)), SOIL);
+      // The jetty, and the hole.
+      fillRect(t, 220, 640, 330, 652, HARD);
+      fillRect(t, 748, 600, 788, 660, AIR);
+    }),
+  },
 ];
 
 export function challengeById(id: string): Challenge | undefined {
@@ -156,7 +192,8 @@ export function challengeSetup(c: Challenge): Setup {
   return {
     mapId: c.map.id,
     seed: 1,
-    teams: [[c.bird], c.dummies.map(() => "dummy")],
+    teams: [[c.bird], c.dummies.map(() => c.foe ?? "dummy")],
+    perks: [[c.perks ?? []], []],
     at: [[c.at], c.dummies],
     hp: [[], c.dummies.map(() => c.dummyHp)],
     ammo: [[c.ammo], c.dummies.map(() => 0)],

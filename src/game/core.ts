@@ -210,7 +210,7 @@ export function hurt(m: Match, b: Chicken, amount: number, by: number) {
   }
   addFury(m, b, dealt * 0.8);
   // A big hit leaves a bird seeing stars: it cannot walk or jump on its next turn.
-  if (amount >= 35 && b.hp > 0 && b.dizzy === 0 && !b.def.clearHead) {
+  if (amount >= 35 && b.hp > 0 && b.dizzy === 0 && !b.def.clearHead && !b.def.script) {
     b.dizzy = 1;
     m.events.push({ type: "dizzy", bird: b.id });
   }

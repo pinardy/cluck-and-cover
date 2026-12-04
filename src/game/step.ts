@@ -3,9 +3,9 @@ import { nextRandom } from "./rng";
 import { SNOW, groundBelow, solidAt } from "./terrain";
 import { NO_INPUT, type Chicken, type Input, type Match } from "./types";
 import { AIM_MAX, AIM_MIN, CHARGE_TICKS } from "./weapons";
-import { HATCH_TURNS, TIDE, TILT, buildTurns, building, clamp, endTurn, fit, hurt, knockOut, paceRise } from "./core";
+import { HATCH_TURNS, TIDE, TILT, allies, buildTurns, building, clamp, endTurn, fit, hurt, knockOut, paceRise } from "./core";
 import { fire, millTurn, moveDrums, moveMines, movePlane, moveShots } from "./shots";
-import { bowl, kick, legs, letGo, moveBird, peck } from "./moves";
+import { bowl, kick, legs, letGo, moveBird, peck, peckTarget } from "./moves";
 import { burnFires, buy, dropCrate, farmEvent, hatch, layEgg, moveBales, moveCrates, moveDecoys, moveSwarms, moveEggs, moveFox, moveFruit, moveHawk, moveSprings, placeDummy, stomp, whistle } from "./farmyard";
 
 // One tick of the battle, sixty times a second. A turn goes: move and aim ("turn"), the shot
@@ -436,11 +436,34 @@ function afterTurn(m: Match) {
   }
 }
 
+/**
+ * A bird that plays its own turns. The bully turns to face the nearest bird on the other side,
+ * walks at it (hopping up anything in the way), and pecks it once in reach. Out of legs, frozen,
+ * or getting nowhere, it gives the turn up.
+ */
+function scripted(m: Match, b: Chicken): Input {
+  const pass = { ...NO_INPUT, pass: true };
+  const foes = m.birds.filter((o) => fit(o) && !allies(m, o.team, b.team));
+  if (!foes.length || m.phaseT > 480) return pass;
+  const t = foes.reduce((a, o) => (Math.abs(o.x - b.x) < Math.abs(a.x - b.x) ? o : a));
+  const dir: 1 | -1 = t.x > b.x ? 1 : -1;
+  if (!b.grounded) return NO_INPUT;
+  if (b.facing === dir && peckTarget(m, b) >= 0) return { ...NO_INPUT, melee: "peck" };
+  if (m.stamina <= 0) return pass;
+  // A wall or a step just ahead: hop, unless that would carry it clean over its bird.
+  const ahead = b.x + dir * (b.def.radius + 4);
+  const blocked = solidAt(m.terrain, ahead, b.y - 6) && b.vx === 0;
+  return { ...NO_INPUT, move: dir, jump: blocked && b.facing === dir && Math.abs(t.x - b.x) > 120 };
+}
+
 export function step(m: Match, input: Input = NO_INPUT) {
   m.events = [];
   m.tick++;
   m.phaseT++;
-  if (m.phase === "turn") control(m, m.birds[m.active], input);
+  if (m.phase === "turn") {
+    const up = m.birds[m.active];
+    control(m, up, up.def.script ? scripted(m, up) : input);
+  }
   else if ((m.phase === "flight" || m.phase === "settle") && m.retreat > 0) {
     m.retreat--;
     retreatControl(m, m.birds[m.active], input);

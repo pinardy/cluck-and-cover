@@ -157,6 +157,12 @@ const SCARECROW: ChickenDef = build({
 /** A lighter dummy for the challenges: it goes down, or in, with a little effort. */
 const STRAW_DUMMY: ChickenDef = { ...SCARECROW, id: "dummy", name: "Straw dummy", hp: 50 };
 
+/** A straw dummy for the challenges that fights back: on its turn it marches at the nearest bird and pecks it. */
+const STRAW_BULLY: ChickenDef = {
+  ...STRAW_DUMMY, id: "bully", name: "Straw bully", tagline: "Stuffed with sand, and spoiling for it", style: "Walks straight at you and pecks. Too heavy to knock back far.", script: "bully", heavy: 0.15,
+  colors: { ...STRAW_DUMMY.colors, wing: "#3f6a8c", comb: BARN },
+};
+
 /**
  * Old Spur, from Pecking Order: top of the pecking order since before you hatched. The campaign's
  * last opponent, and playable once he has been beaten. Below half health he gets serious.
@@ -231,7 +237,7 @@ export function chickenById(id: string): ChickenDef {
     if (!alt) alts.set(base, (alt = alternate(chickenById(base))));
     return alt;
   }
-  return [SCARECROW, STRAW_DUMMY, BOSS, SPUR_PLAYABLE, HATCHLING, GOBBLER].find((c) => c.id === id) ?? ROSTER.find((c) => c.id === id) ?? ROSTER[0];
+  return [SCARECROW, STRAW_DUMMY, STRAW_BULLY, BOSS, SPUR_PLAYABLE, HATCHLING, GOBBLER].find((c) => c.id === id) ?? ROSTER.find((c) => c.id === id) ?? ROSTER[0];
 }
 
 /** The bird's own id, without any "*" for its feathers. */

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CHALLENGES, WEAPONS, challengeById, challengeSetup, chickenById, decodePuzzle, puzzleChallenge, puzzleSetup } from "../game";
+import { CHALLENGES, WEAPONS, challengeById, challengeSetup, chickenById, decodePuzzle, puzzleChallenge, puzzleSetup, withPerks } from "../game";
 import { Battle } from "./Battle";
 import { FieldThumb } from "./FieldThumb";
 import { MapThumb } from "./MapThumb";
@@ -46,7 +46,7 @@ export function Challenges({ records, onPlay, onPuzzle, onMake, onForget, onBack
         </p>
         <ul className="trials">
           {CHALLENGES.map((c, i) => {
-            const bird = chickenById(c.bird);
+            const bird = withPerks(chickenById(c.bird), c.perks);
             const best = records.challenges[c.id];
             const shot = c.ammo > 0 ? WEAPONS[bird.signature] : WEAPONS.egg;
             return (
