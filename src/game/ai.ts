@@ -581,9 +581,9 @@ export class Cpu {
     return (this.rnd() + this.rnd() + this.rnd()) / 1.5 - 1;
   }
 
-  /** Settles on a shot from where the bird stands, wobble and all. */
-  private *decide(m: Match, me: Chicken): Generator<void, void> {
-    const plan = yield* bestShot(m, me);
+  /** Settles on a shot from where the bird stands, wobble and all. `known` is the best shot from here, if already worked out. */
+  private *decide(m: Match, me: Chicken, known?: Plan): Generator<void, void> {
+    const plan = known ?? (yield* bestShot(m, me));
     const steady = wobbleAt(this.skill);
     // Throwing blind into fog: much less sure.
     const wobble = blind ? { aim: steady.aim * 2.5, power: steady.power * 2.5 } : steady;
@@ -657,7 +657,8 @@ export class Cpu {
         this.stage = "brace";
         return;
       }
-      yield* this.decide(m, me);
+      // Staying put: the best shot from here is the one already found, so no need to look again.
+      yield* this.decide(m, me, here);
       return;
     }
     this.stage = "walk";
