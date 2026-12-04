@@ -1,38 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { adaptAfter, Cpu, createMatch, DEFAULT_RULES, MAPS, PERSONALITIES, ROSTER, skillAt, step, type Match } from "./index";
+import { adaptAfter, Cpu, createMatch, DEFAULT_RULES, skillAt, step } from "./index";
 import { type CpuState, type ThinkJob } from "./ai";
+import { playOut } from "./testkit";
 
-// The CPU: whole battles, personalities, newer tricks, the adaptive level, and thinking on another thread.
+// The CPU: newer tricks, the adaptive level, thinking on another thread, and battles that replay the same.
+// Whole battles on every field, and with every personality, are in the *.slow.test.ts files.
 
 const battle = (mapId: string, seed: number, rules = {}) =>
   createMatch({ mapId, seed, teams: [["pip", "dot", "rusty"], ["duke", "goldie", "henrietta"]], rules: { ...DEFAULT_RULES, turnSeconds: 0, ...rules }, first: 1 });
 
-function playOut(mapId: string, seed: number, maxTicks = 60 * 60 * 12): Match {
-  const ids = ROSTER.map((c) => c.id);
-  const m = createMatch({
-    mapId, seed,
-    teams: [[ids[seed % 9], ids[(seed + 3) % 9], ids[(seed + 6) % 9]], [ids[(seed + 1) % 9], ids[(seed + 4) % 9], ids[(seed + 7) % 9]]],
-    rules: DEFAULT_RULES,
-  });
-  const cpus = [new Cpu("hard", seed + 1), new Cpu("medium", seed + 2)];
-  for (let i = 0; i < maxTicks && m.phase !== "over"; i++) step(m, cpus[m.birds[m.active].team].input(m));
-  return m;
-}
-
-
 const stateOf = (cpu: Cpu) => (cpu as unknown as { state(): CpuState }).state();
-
-
-describe("CPU personalities", () => {
-  it("every personality plays a battle to the end", () => {
-    for (const p of PERSONALITIES) {
-      const m = createMatch({ mapId: "haystacks", seed: 5, teams: [["pip", "rusty"], ["goldie", "dot"]], rules: { ...DEFAULT_RULES }, first: 0 });
-      const cpus = [new Cpu("hard", 1, p), new Cpu("medium", 2, "steady")];
-      for (let i = 0; i < 60 * 60 * 25 && m.phase !== "over"; i++) step(m, cpus[m.birds[m.active].team].input(m));
-      expect(m.phase, p).toBe("over");
-    }
-  }, 120000);
-});
 
 describe("the CPU's newer tricks", () => {
   it("puts spin on shots, and swings on twine when it has some and nothing to throw at", () => {
@@ -145,14 +122,6 @@ describe("thinking on another thread", () => {
 });
 
 describe("battles", () => {
-  for (const map of MAPS) {
-    it(`a CPU battle on ${map.id} reaches a result`, () => {
-      const m = playOut(map.id, 11);
-      expect(m.phase).toBe("over");
-      expect(m.winner).not.toBeNull();
-    }, 30_000);
-  }
-
   it("is the same battle every time for the same seed", () => {
     const a = playOut("barnyard", 5, 60 * 60);
     const b = playOut("barnyard", 5, 60 * 60);
