@@ -1,6 +1,6 @@
 import { PERKS, ROSTER, type ChickenDef, type PerkId, ALT_SIGNATURE, WEAPONS } from "../game";
 import { Portrait } from "./Portrait";
-import { LEVELS, LEVEL_CHOICES, levelOf, type Records, ALT_LEVEL } from "./records";
+import { LEVELS, LEVEL_CHOICES, SPARKLE_LEVEL, levelOf, type Records, ALT_LEVEL } from "./records";
 
 // Your flock: every bird's level and perks. Birds earn experience in battle; at each level the
 // bird picks one of two perks, which it then has in quick battles, free-for-alls, team battles,
@@ -47,7 +47,7 @@ export function Flock({ records, extra, onPick, onBack }: Props) {
                   <div className="xp" role="img" aria-label={next ? `${f.xp - prev} of ${next - prev} experience to level ${level + 1}` : "Top level"}>
                     <i style={{ transform: `scaleX(${next ? (f.xp - prev) / (next - prev) : 1})` }} />
                   </div>
-                  <small>{next ? `${f.xp} / ${next} experience` : `Top level · ${f.xp} experience · its shots sparkle`}</small>
+                  <small>{next ? `${f.xp} / ${next} experience${level >= SPARKLE_LEVEL ? " · its shots sparkle" : ""}` : `Top level · ${f.xp} experience · its shots sparkle`}</small>
                   {f.perks.length > 0 && (
                     <div className="perk-list">
                       {f.perks.map((p) => (
