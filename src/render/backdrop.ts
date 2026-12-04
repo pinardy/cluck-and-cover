@@ -702,7 +702,51 @@ const winter: Backdrop = {
   },
 };
 
-const BACKDROPS: Record<string, Backdrop> = { barnyard, cornfield, henhouse, rooftop, pond, burrows, haystacks, winter };
+const meadow: Backdrop = {
+  top: "#7cc0de",
+  ground: "#5f9f4a",
+  y0: 300,
+  water: ["#2f6f86", "#58a0b8", "#dff2f4"],
+  clouds: [[0.15, 50, 1.1, CREAM], [0.5, 86, 0.9, "#f4f8ee"], [0.85, 62, 1.2, CREAM]],
+  sky(ctx, w) {
+    ctx.fillStyle = vGradient(ctx, 0, 230, [[0, "#7cc0de"], [1, "#e0f0dc"]]);
+    ctx.fillRect(0, 0, w, VIEW_H);
+    blob(ctx, w * 0.2, 52, 34, 34, "#fbe9a6");
+    blob(ctx, w * 0.2, 52, 24, 24, "#fffbe8");
+  },
+  far(ctx, w) {
+    hills(ctx, w, 180, 16, 120, 1.3, "#8cc46f");
+    hills(ctx, w, 198, 10, 80, 0.2, "#76b25e");
+    // Hedgerows, and the odd oak.
+    const r = scatter(211);
+    for (let i = 0; i < 6; i++) {
+      const x = w * ((i + 0.3 + r() * 0.4) / 6);
+      blob(ctx, x, 196, 15 + r() * 6, 18 + r() * 4, "#3f7f4a");
+      rect(ctx, x - 2, 206, 4, 12, "#5a3421");
+    }
+  },
+  mid(ctx, w) {
+    hills(ctx, w, 232, 6, 110, 2.2, "#5f9f4a");
+    // Wild flowers, scattered thick.
+    const r = scatter(71);
+    const colors = ["#f2c14e", "#e6b6d8", CREAM, "#c7b6e6", "#ee8f3b"];
+    for (let i = 0; i < w / 3; i++) {
+      const x = r() * w;
+      const y = 238 + r() * (VIEW_H - 238);
+      blob(ctx, x, y, 2.2, 2.2, colors[Math.floor(r() * colors.length)]);
+    }
+    // A row of hives on a bench, far off by the hedge.
+    for (const at of [0.34, 0.37, 0.4, 0.71, 0.74]) {
+      const x = w * at;
+      rect(ctx, x - 10, 236, 20, 3, "#6b4028");
+      blob(ctx, x, 236, 8, 11, "#c99a3e");
+      rect(ctx, x - 8, 236, 16, 4, "#5f9f4a");
+      rect(ctx, x - 1.5, 230, 3, 3, "#3f2316");
+    }
+  },
+};
+
+const BACKDROPS: Record<string, Backdrop> = { barnyard, cornfield, henhouse, rooftop, pond, burrows, haystacks, winter, meadow };
 
 export interface BackdropLayers {
   art: Backdrop;

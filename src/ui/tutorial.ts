@@ -1,11 +1,11 @@
-import { BODY, DEFAULT_RULES, TRAINING, TRAINING_MARKS, groundBelow, type GameEvent, type Match, type Setup } from "../game";
+import { BODY, DEFAULT_RULES, TRAINING, TRAINING_MARKS, groundBelow, type Chicken, type GameEvent, type Match, type Setup, type WeaponId } from "../game";
 
 // The tutorial is a real battle in the training yard against a scarecrow that never throws
 // anything back. A list of lessons is laid over it: each one says what to do, lights up the
 // buttons that do it, and waits until the player has done it.
 
 /** Which controls a lesson lights up. */
-export type Glow = "left" | "right" | "jump" | "up" | "down" | "fire" | "signature" | "bird" | "field" | "brace" | "spin" | "twine" | "duster" | "corn" | "lay";
+export type Glow = "left" | "right" | "jump" | "up" | "down" | "fire" | "signature" | "bird" | "field" | "brace" | "spin" | "twine" | "duster" | "corn" | "lay" | "shovel" | "decoy";
 
 /** What the player may do during a lesson. Everything not yet taught is switched off, so nothing happens by accident. */
 export interface Allow {
@@ -19,7 +19,7 @@ export interface Allow {
 }
 
 interface Lesson {
-  id: "look" | "walk" | "jump" | "aim" | "throw" | "hit" | "wind" | "signature" | "done" | "brace" | "spin" | "twine" | "fury" | "duster" | "corn" | "lay" | "nest" | "near" | "sling" | "inspect" | "fog" | "graduate";
+  id: "look" | "walk" | "jump" | "aim" | "throw" | "hit" | "wind" | "signature" | "done" | "brace" | "spin" | "twine" | "fury" | "duster" | "corn" | "lay" | "nest" | "near" | "sling" | "inspect" | "fog" | "shovel" | "decoy" | "honey" | "frost" | "swap" | "graduate";
   title: string;
   body: string;
   /** How to do it on a keyboard and on a touch screen. Anything in [square brackets] is drawn as a key or a button. */
@@ -161,11 +161,39 @@ export const ADVANCED: readonly Lesson[] = [
     keys: "Throw towards the scarecrow with [Space].", touch: "Hold [Throw], towards the scarecrow.", glow: ["fire"], allow: all,
   },
   {
+    id: "shovel", title: "Dig a foxhole",
+    body: "A shovel digs a hole right where the bird stands, and drops it in: low down, a blast has to land close to reach it. It ends the turn.",
+    keys: "Press [7].", touch: "Tap [Shovel] over the shot buttons.", glow: ["shovel"], allow: all,
+  },
+  {
+    id: "decoy", title: "Put up a scarecrow",
+    body: "A scarecrow of your own stands in front of the bird and soaks up shots: a hit on it does no harm to anyone, and the other side’s birds may well waste a throw on it. It costs no turn.",
+    keys: "Face the way it should go, and press [8].", touch: "Face the way it should go, and tap [Scarecrow].", glow: ["decoy"], allow: all,
+  },
+  {
+    id: "honey", title: "Honey on the boots",
+    body: "Clover throws a honey pot. Anyone it splats is stuck on their next turn: half the walk, and no jumping. Henrietta has borrowed one; splat the scarecrow.",
+    keys: "Press [Q] for Honey pot, then throw.", touch: "Tap [Honey pot], then hold [Throw].", glow: ["signature", "fire"], allow: all,
+  },
+  {
+    id: "frost", title: "A cold snap",
+    body: "Clover’s other shot freezes everyone it reaches solid: on their next turn they cannot walk or jump. It puts fires out too. Freeze the scarecrow.",
+    keys: "Press [Q] for Cold snap, then throw.", touch: "Tap [Cold snap], then hold [Throw].", glow: ["signature", "fire"], allow: all,
+  },
+  {
+    id: "swap", title: "Switcheroo",
+    body: "Scramble’s shot swaps the thrower with the bird nearest where it lands, or, if nobody is near, takes the thrower there. Swap a bird onto the edge of the pond and it is yours. Swap places with the scarecrow.",
+    keys: "Press [Q] for Switcheroo, then throw it near the scarecrow.", touch: "Tap [Switcheroo], then hold [Throw] towards the scarecrow.", glow: ["signature", "fire"], allow: all,
+  },
+  {
     id: "graduate", title: "That is the lot",
     body: "Two more for real battles: hit a bird that one of your squad hit on its last go for a combo, a quarter more damage; and from level 2 in Your flock, each bird can take a second signature shot. Finish the scarecrow off, or go and use it all in a real fight. Rules and controls, in the pause menu, has the rest.",
     keys: "", touch: "", glow: [], allow: all,
   },
 ];
+
+/** Lessons that lend Henrietta another bird's signature shot. */
+const BORROWED: Partial<Record<Lesson["id"], WeaponId>> = { honey: "honey", frost: "frost", swap: "swap" };
 
 /** The advanced lessons' battle: the training yard, Henrietta with twine and a crop duster. */
 export function advancedSetup(): Setup {
@@ -213,6 +241,8 @@ export class Tutor {
   private noticed = new Set<"inspect" | "sling">();
   /** The weather before the fog lesson, to put back after it. */
   private weather: Match["rules"]["weather"] | null = null;
+  /** Henrietta as she was, before any lesson lent her another bird's shot. */
+  private own: Chicken["def"] | null = null;
   /** Where the flag stands, for the renderer. */
   readonly flag: { x: number; y: number };
 
@@ -256,6 +286,11 @@ export class Tutor {
     this.held = 0;
     this.mark = m.birds[1].stats.taken;
     this.noticed.clear();
+    // The lessons on Clover's and Scramble's shots lend Henrietta theirs, and give her own back after.
+    const me = m.birds[0];
+    const lent = BORROWED[this.lesson.id];
+    this.own ??= me.def;
+    me.def = lent ? { ...this.own, signature: lent } : this.own;
     // The fog lesson brings the fog in, and takes it away again after.
     if (this.lesson.id === "fog" && this.weather === null) {
       this.weather = m.rules.weather;
@@ -290,6 +325,9 @@ export class Tutor {
         if (me.ammo === 0) me.ammo = 1;
       }
       if (id === "duster" && me.duster === 0) me.duster = 1;
+      if (id === "shovel" && me.items.shovel === 0) me.items.shovel = 1;
+      if (id === "decoy" && me.items.decoy === 0) me.items.decoy = 1;
+      if ((id === "honey" || id === "frost" || id === "swap") && me.ammo === 0) me.ammo = 1;
       if (id === "corn" && m.corn[me.team] < 60) m.corn[me.team] = 120;
       if (id === "nest") {
         const egg = m.eggs.find((e) => e.kind === "nest" && e.team === dummy.team && e.alive);
@@ -402,6 +440,22 @@ export class Tutor {
         break;
       case "inspect":
         passed = this.noticed.has("inspect");
+        break;
+      case "shovel":
+        passed = events.some((e) => e.type === "shovel" && e.bird === me.id);
+        break;
+      case "decoy":
+        passed = events.some((e) => e.type === "decoy" && e.team === me.team);
+        break;
+      case "honey":
+        // Three goes is enough to have seen a splat, landed or not.
+        passed = events.some((e) => e.type === "stuck" && e.bird === dummy.id) || (this.throws >= 3 && myTurn);
+        break;
+      case "frost":
+        passed = events.some((e) => e.type === "freeze" && e.bird === dummy.id) || (this.throws >= 3 && myTurn);
+        break;
+      case "swap":
+        passed = events.some((e) => e.type === "swap" && (e.a === me.id || e.b === me.id));
         break;
       case "fog":
         passed = (m.spotted[dummy.id] ?? -1) >= m.turnNo && m.phase !== "turn";

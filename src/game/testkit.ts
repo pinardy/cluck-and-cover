@@ -1,4 +1,5 @@
-import { DEFAULT_RULES, NO_INPUT, WEAPONS, createMatch, step, type GameEvent, type Match, type Rules, type Setup } from "./index";
+import { expect, it } from "vitest";
+import { Cpu, DEFAULT_RULES, FARM_STAGES, NO_INPUT, ROSTER, WEAPONS, createMatch, stageSetup, step, type GameEvent, type Match, type Rules, type Setup } from "./index";
 import { fillRect } from "./terrain";
 
 // What the engine's tests share: a small battle with no clock and no wind, and ways to run it on.
@@ -56,3 +57,30 @@ export const throwAt = (m: Match, aim: number, ticks: number, input = {}) => {
   for (let i = 0; i < ticks; i++) step(m, { ...NO_INPUT, fire: true });
   step(m);
 };
+
+/** A whole CPU battle: three birds a side, picked by the seed, a hard CPU against a medium one. */
+export function playOut(mapId: string, seed: number, maxTicks = 60 * 60 * 12): Match {
+  const ids = ROSTER.map((c) => c.id);
+  const m = createMatch({
+    mapId, seed,
+    teams: [[ids[seed % 9], ids[(seed + 3) % 9], ids[(seed + 6) % 9]], [ids[(seed + 1) % 9], ids[(seed + 4) % 9], ids[(seed + 7) % 9]]],
+    rules: DEFAULT_RULES,
+  });
+  const cpus = [new Cpu("hard", seed + 1), new Cpu("medium", seed + 2)];
+  for (let i = 0; i < maxTicks && m.phase !== "over"; i++) step(m, cpus[m.birds[m.active].team].input(m));
+  return m;
+}
+
+/** Chapter two's stages from `from` up to `to`: each builds, and a CPU on each side plays it to the end. */
+export function stageBattles(from: number, to: number) {
+  for (const stage of FARM_STAGES.slice(from, to)) {
+    it(`${stage.id} builds, and a CPU on each side plays it to the end`, () => {
+      const setup = stageSetup(stage, ["pip", "rusty", "dot"], 5);
+      const m = createMatch(setup);
+      if (stage.partners) expect(m.side).toEqual([0, 0, 1]);
+      const cpus = setup.teams.map((_, t) => new Cpu("medium", t + 1));
+      for (let i = 0; i < 60 * 60 * 30 && m.phase !== "over"; i++) step(m, cpus[m.birds[m.active].team].input(m));
+      expect(m.phase, stage.id).toBe("over");
+    }, 60_000);
+  }
+}

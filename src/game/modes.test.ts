@@ -1,27 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { blankField as blank2, Cpu, createMatch, createMatch as cm2, DEFAULT_RULES, DEFAULT_RULES as DR2, encodeField as enc2, fieldRoom, newRoad, newRush, NO_INPUT, roadSetup, roundQueue, RUSH_STAGES, rushAfterWin, rushSetup, step } from "./index";
 import { STAGES, stageSetup, starsFor } from "./campaign";
-import { CHALLENGES, challengeSetup } from "./challenges";
 import { dailyFor, newRun, roadOffers, SPUR_STAGES, waveSetup } from "./modes";
 import { baseId } from "./roster";
-import { solve } from "./solve";
 import { GOLF_BALL } from "./weapons";
 import { calm, flatten, throwAt, untilNextTurn } from "./testkit";
 
-// The ways to play: campaign, challenges, the daily field, runs, golf, the hill and the raid.
-
-describe("challenges", () => {
-  for (const c of CHALLENGES) {
-    it(`"${c.name}" can be won in ${c.throws} throw${c.throws > 1 ? "s" : ""}`, () => {
-      const m = createMatch(challengeSetup(c));
-      expect(m.birds.filter((b) => b.team === 1)).toHaveLength(c.dummies.length);
-      expect(m.birds[m.active].team).toBe(0);
-      const way = solve(m, c.throws);
-      expect(way).not.toBeNull();
-      expect(way!.length).toBeLessThanOrEqual(c.throws);
-    }, 60_000);
-  }
-});
+// The ways to play: campaign, the daily field, runs, golf, the hill and the raid. The challenges, and
+// chapter two played through, are in the *.slow.test.ts files.
 
 describe("campaign", () => {
   it("builds every stage, with no bird on both sides", () => {
@@ -237,20 +223,6 @@ describe("the long road", () => {
     const m = createMatch(later);
     expect(m.birds.filter((b) => b.team === 0).every((b) => b.maxHp > 0)).toBe(true);
   });
-});
-
-describe("chapter two", () => {
-  it("every stage builds, and a CPU on each side plays it to the end", async () => {
-    const { FARM_STAGES, stageSetup } = await import("./index");
-    for (const stage of FARM_STAGES) {
-      const setup = stageSetup(stage, ["pip", "rusty", "dot"], 5);
-      const m = createMatch(setup);
-      if (stage.partners) expect(m.side).toEqual([0, 0, 1]);
-      const cpus = setup.teams.map((_, t) => new Cpu("medium", t + 1));
-      for (let i = 0; i < 60 * 60 * 30 && m.phase !== "over"; i++) step(m, cpus[m.birds[m.active].team].input(m));
-      expect(m.phase, stage.id).toBe("over");
-    }
-  }, 180000);
 });
 
 describe("boss rush", () => {

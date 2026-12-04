@@ -6,7 +6,7 @@ import { DIRT, HARD, MUD, carve, fillDisc, groundBelow, materialAt, normalAt, so
 import { type Chicken, type Match, type Shot, type WeaponDef } from "./types";
 import { DRUM_BLAST, DUSTER, DUSTER_BOMB, GOLF_BALL, SEED, WEAPONS, WIND_PUSH, launchSpeed } from "./weapons";
 import { BIRD_GRAVITY, DRUM_H, DRUM_R, MINE_REACH, RETREAT_WALK, birdAt, building, clamp, drumAt, fit, giant, hurt, muddy, muzzle, settle, shotGravity, addFury, allies, spot, signatureOf, superOf, unseat, weaponOf } from "./core";
-import { DECOY_H, DECOY_R, decoyAt, hitDecoy, hitEgg, scareHawk } from "./farmyard";
+import { DECOY_H, DECOY_R, decoyAt, hitDecoy, hitEgg, letOutBees, scareHawk } from "./farmyard";
 
 /** How far out, as a share of a blast's reach, a miss still counts as a near one. */
 const NEAR = 1.5;
@@ -589,6 +589,11 @@ export function moveDrums(m: Match) {
     if (d.fuse >= 0 && --d.fuse <= 0) {
       // Taken out before it goes off, so its own blast cannot set it off again.
       m.drums.splice(i, 1);
+      if (d.hive) {
+        // A beehive does not go up: the bees come out.
+        letOutBees(m, d.x, d.y - DRUM_H / 2, d.by);
+        continue;
+      }
       m.events.push({ type: "drum", x: d.x, y: d.y - DRUM_H / 2 });
       explode(m, d.x, d.y - DRUM_H / 2, DRUM_BLAST, d.by);
       // The list may have changed under us; start the count again from the end.

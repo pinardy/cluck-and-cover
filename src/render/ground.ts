@@ -1,4 +1,4 @@
-import { DIRT, HARD, MUD, SNOW, type Terrain } from "../game";
+import { DIRT, HARD, HONEY, MUD, SNOW, type Terrain } from "../game";
 
 // The ground is painted once, pixel by pixel, from the engine's bitmap: each pixel's colour
 // comes from what it is made of and how far it is below the surface, so every ledge and tunnel
@@ -157,6 +157,16 @@ const steel: Texel = (x, _y, depth) => {
   return (depth % 120) < 2 ? STEEL.seam : STEEL.sheet;
 };
 
+/** Dry-stone wall: rough grey stones in courses, a darker gap between. */
+const STONE = { top: rgb("#b5b0a2"), gap: rgb("#5d5a52"), light: rgb("#a39e90"), dark: rgb("#8a8578") };
+const stone: Texel = (x, _y, depth) => {
+  if (depth < 2) return STONE.top;
+  const row = Math.floor(depth / 9);
+  const u = (x + row * 11 + Math.floor(hash(row, 3) * 9)) % 17;
+  if (depth % 9 === 8 || u === 0) return STONE.gap;
+  return hash(Math.floor((x + row * 11) / 17), row) < 0.5 ? STONE.light : STONE.dark;
+};
+
 interface GroundStyle {
   soil: Texel;
   hard: Texel;
@@ -192,6 +202,10 @@ const STYLES: Record<string, GroundStyle> = {
     soil: earth({ top: "#8aa650", tuft: "#a9c070", lip: "#55682c", from: "#8a6a3a", to: "#5a4022", speck: "#3f2c16", pebble: "#c9a25a", turf: 5 }),
     hard: bale(80, 120), dirt: "#7a5a33", dirtFleck: "#4a351c",
   },
+  meadow: {
+    soil: earth({ top: "#6fae4f", tuft: "#e6b6d8", lip: "#3f7f3a", from: "#9a7448", to: "#62462a", speck: "#4a3520", pebble: "#f2e27a", turf: 7 }),
+    hard: stone, dirt: "#8a6a40", dirtFleck: "#55402a",
+  },
   orchard: { soil: lawn, hard: plank, dirt: "#8a5f3a", dirtFleck: "#5a3b22" },
   silo: { soil: lawn, hard: steel, dirt: "#8a5f3a", dirtFleck: "#5a3b22" },
   winter: {
@@ -212,6 +226,14 @@ function mud(x: number, y: number, depth: number): number {
   const n = (x * 73856093) ^ (y * 19349663);
   if (depth < 6 && (n & 31) === 0) return 0xb39a78;
   return (n & 7) === 0 ? 0x4a3020 : 0x5c3d27;
+}
+
+/** Honey soaked into the ground: gold, glossy on top, darker underneath. */
+function honey(x: number, y: number, depth: number): number {
+  if (depth < 2) return 0xf7d77a;
+  const n = (x * 73856093) ^ (y * 19349663);
+  if (depth < 6 && (n & 15) === 0) return 0xfbe9a6;
+  return depth > 9 ? 0xb37a1c : (n & 7) === 0 ? 0xc98a22 : 0xe0a83a;
 }
 
 export class Ground {
@@ -239,7 +261,7 @@ export class Ground {
         }
         // Ground that starts at the very top of the map has no surface to grow anything on.
         if (y === 0) depth = 40;
-        const c = material === HARD ? hard(x, y, depth, t.h) : material === DIRT ? dirt : material === MUD ? mud(x, y, depth) : material === SNOW ? snowAt(x, y) : soil(x, y, depth, t.h);
+        const c = material === HARD ? hard(x, y, depth, t.h) : material === DIRT ? dirt : material === MUD ? mud(x, y, depth) : material === SNOW ? snowAt(x, y) : material === HONEY ? honey(x, y, depth) : soil(x, y, depth, t.h);
         // Canvas pixels are stored red first; the colours here are written 0xRRGGBB.
         px[y * t.w + x] = 0xff000000 | ((c & 255) << 16) | (c & 0xff00) | (c >> 16);
         depth++;

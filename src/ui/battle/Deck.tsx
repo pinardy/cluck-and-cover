@@ -102,7 +102,7 @@ export function Deck({ hud, prefs, padOn, coach, held, deckRef, gaugeRef, walkRe
             {ITEM_IDS.map((item) => (
               <button
                 key={item}
-                className={`item ${item === "twine" ? lit("twine") : ""} ${item === "nest" && hud?.shield ? "on" : ""} ${padItem === item ? "padsel" : ""} ${(hud?.items[item] ?? 0) === 0 ? "none" : ""}`}
+                className={`item ${item === "twine" || item === "shovel" || item === "decoy" ? lit(item) : ""} ${item === "nest" && hud?.shield ? "on" : ""} ${padItem === item ? "padsel" : ""} ${(hud?.items[item] ?? 0) === 0 ? "none" : ""}`}
                 aria-label={`${ITEMS[item].name}: ${hud?.items[item] ?? 0} left. ${ITEMS[item].blurb}`}
                 title={`${ITEMS[item].name} (${hint(prefs, item, false)}): ${ITEMS[item].blurb}`}
                 disabled={!canItem(item)}

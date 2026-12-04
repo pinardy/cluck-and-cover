@@ -9,7 +9,7 @@ import { Particles } from "./particles";
 import { poseOf } from "./pose";
 import { TEAM_COLORS, TEAM_SHAPES } from "./teams";
 import { text, fontOf, scaled } from "./text";
-import { drawApple, drawBale, drawCrate, drawDecoy, drawDrum, drawEgg, drawFire, drawFlag, drawHawk, drawPlane, drawSpring, drawWindmill, drawFox, drawMine, drawNest, drawShot, drawTree } from "./things";
+import { drawApple, drawBale, drawCrate, drawDecoy, drawDrum, drawEgg, drawFire, drawFlag, drawHawk, drawHive, drawPlane, drawSwarm, drawSpring, drawWindmill, drawFox, drawMine, drawNest, drawShot, drawTree } from "./things";
 
 // Draws the battle. The engine's world is in its own units with y running downwards; the camera
 // says which part of it is on screen and how big. A frame is drawn in layers, back to front: the sky
@@ -25,7 +25,7 @@ const BIRD_SCALE = 0.46;
 const SOIL: Record<string, string> = {
   barnyard: "#8a5f3a", cornfield: "#6f452c", henhouse: "#c9a045", rooftop: "#b5392c",
   pond: "#7a5a3a", burrows: "#6a4829", haystacks: "#c9a045", winter: "#f4f8fb",
-  orchard: "#8a5f3a", silo: "#8a5f3a",
+  orchard: "#8a5f3a", silo: "#8a5f3a", meadow: "#9a7448",
 };
 
 interface DrawOptions {
@@ -603,7 +603,7 @@ export class Scene {
       ctx.fill();
     }
     for (const f of m.fires) drawFire(ctx, f, t);
-    for (const d of m.drums) drawDrum(ctx, d, t, DRUM_R, DRUM_H);
+    for (const d of m.drums) (d.hive ? drawHive : drawDrum)(ctx, d, t, DRUM_R, DRUM_H);
     for (const w of m.windmills) drawWindmill(ctx, w);
     for (const sp of m.springs) drawSpring(ctx, sp);
     if (m.hill) {
@@ -676,6 +676,7 @@ export class Scene {
       ctx.fill();
     }
     if (m.hawk) drawHawk(ctx, m.hawk.x, m.hawk.y, m.hawk.dir, t, m.hawk.carry);
+    for (const s of m.swarms) drawSwarm(ctx, s.x, s.y, t);
     for (const s of m.shots) drawShot(ctx, s, t);
     if (m.plane) drawPlane(ctx, m.plane.x, m.plane.y, m.plane.dir, t);
     this.particles.draw(ctx);

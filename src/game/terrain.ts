@@ -14,6 +14,8 @@ export const DIRT = 3;
 export const MUD = 4;
 /** Snow that has settled during a battle: soft, like soil, and white. */
 export const SNOW = 5;
+/** Honey soaked into the ground (the meadow): heavy going on foot, and only a hop to jump off. */
+export const HONEY = 6;
 
 /** What the ground is made of at this point (AIR outside the bitmap). */
 export function materialAt(t: Terrain, x: number, y: number): number {

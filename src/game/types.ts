@@ -389,6 +389,20 @@ export interface Drum {
   fuse: number;
   /** The bird whose blast set it off, for the credit. */
   by: number;
+  /** A beehive, not a drum: caught in a blast, it lets out a swarm instead of going up. */
+  hive?: boolean;
+}
+
+/** Bees out of a broken hive: they chase the nearest bird, sting it, and go. */
+export interface Swarm {
+  x: number;
+  y: number;
+  /** The bird it is after, or -1 while it looks for one. */
+  target: number;
+  /** Whose blast broke the hive, for the credit. */
+  by: number;
+  /** Ticks it has been out. */
+  t: number;
 }
 
 /** A patch of ground on fire. */
@@ -549,6 +563,8 @@ export type GameEvent =
   | { type: "decoyDown"; x: number; y: number }
   | { type: "shovel"; bird: number; x: number; y: number }
   | { type: "grab"; bird: number }
+  | { type: "swarm"; x: number; y: number }
+  | { type: "sting"; bird: number }
   | { type: "letDrop"; bird: number }
   /** Ground turned to mud: x, y and depth for each pixel. */
   | { type: "muddy"; at: number[] }
@@ -653,6 +669,8 @@ export interface Match {
   hawk: Hawk | null;
   /** Scarecrows stuck in the ground. */
   decoys: Decoy[];
+  /** Bees out of broken hives (the meadow). */
+  swarms: Swarm[];
   /** The orchard's trees and apples. */
   trees: Tree[];
   fruit: Fruit[];

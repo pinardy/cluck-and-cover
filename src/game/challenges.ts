@@ -27,6 +27,8 @@ export interface Challenge {
   /** Each dummy's health. */
   dummyHp: number;
   drums?: number[];
+  /** Cannot be done without the bird's signature shot (the tests prove this too). */
+  needsShot?: boolean;
   map: MapDef;
 }
 
@@ -119,6 +121,29 @@ export const CHALLENGES: readonly Challenge[] = [
       // A post under the middle, so the shelf is plainly held up.
       fillRect(t, 905, 612, 919, 780, HARD);
       void AIR;
+    }),
+  },
+  {
+    id: "trade-places", name: "Trade places",
+    brief: "The dummy is down a pit, where nothing can knock it out. Get it in the water. One Switcheroo, then one egg.",
+    hint: "Scramble’s Switcheroo swaps her with the bird nearest where it lands. Swap the dummy out onto the jetty, then knock it off.",
+    bird: "scramble", ammo: 1, throws: 2, wind: 0, at: 322, needsShot: true, dummies: [800], dummyHp: 120,
+    map: field("ch-trade", "pond", 790, (t) => {
+      fillBelow(t, (x) => (x < 520 ? H : flat(600)(x)), SOIL);
+      // The jetty Scramble stands on, out over the water.
+      fillRect(t, 220, 640, 334, 652, HARD);
+      // The pit, with the dummy at the bottom.
+      fillRect(t, 750, 600, 850, 720, AIR);
+    }),
+  },
+  {
+    id: "pop-over", name: "Pop over",
+    brief: "The dummy is hard up against the far side of the barn, where no egg can drop on it from here. One Switcheroo, then one egg.",
+    hint: "With nobody near where it lands, a Switcheroo takes Scramble there herself. Land it well past the barn, then throw back at the dummy.",
+    bird: "scramble", ammo: 1, throws: 2, wind: 0, at: 260, needsShot: true, dummies: [1010], dummyHp: 30,
+    map: field("ch-pop", "barnyard", 850, (t) => {
+      fillBelow(t, flat(640), SOIL);
+      fillRect(t, 700, 380, 960, 640, HARD);
     }),
   },
 ];

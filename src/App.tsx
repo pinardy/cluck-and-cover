@@ -16,7 +16,7 @@ import { useBackButton, usePadNav } from "./ui/padnav";
 import { useWakeLock } from "./ui/wake";
 import { Practice, PracticeBattle } from "./ui/Practice";
 import { useUpdateNotice } from "./ui/pwa";
-import { ALT_LEVEL, LEVELS, levelOf, loadRecords, loadRecordsFrom, newSeed, record, saveRecords, type Achievement, type BattleReport, type Records } from "./ui/records";
+import { ALT_LEVEL, SPARKLE_LEVEL, levelOf, loadRecords, loadRecordsFrom, newSeed, record, saveRecords, type Achievement, type BattleReport, type Records } from "./ui/records";
 import { RecordsScreen } from "./ui/RecordsScreen";
 import { ReplayViewer } from "./ui/ReplayViewer";
 import { forgetBattle, loadSaved, saveBattle } from "./ui/resume";
@@ -133,7 +133,7 @@ export default function App() {
       const f = records.flock[baseId(id)];
       if (!f) return [];
       const alt = levelOf(f.xp) >= ALT_LEVEL && prefs.alts.includes(baseId(id)) ? ["alt"] : [];
-      return [...f.perks, ...(levelOf(f.xp) >= LEVELS.length ? ["trail"] : []), ...alt];
+      return [...f.perks, ...(levelOf(f.xp) >= SPARKLE_LEVEL ? ["trail"] : []), ...alt];
     },
     battle: { prefs, onPrefs: setPrefs, onExit: home },
     keeping: (sc, label) => ({

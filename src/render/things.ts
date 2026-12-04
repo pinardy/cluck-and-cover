@@ -542,6 +542,47 @@ export function drawDrum(ctx: Ctx, d: Drum, tick: number, w: number, h: number) 
   ctx.restore();
 }
 
+/** A beehive: a straw skep, banded, with a dark doorway at its foot and a bee or two about. It shakes once a blast has caught it. */
+export function drawHive(ctx: Ctx, d: Drum, tick: number, w: number, h: number) {
+  ctx.save();
+  ctx.translate(d.x + (d.fuse >= 0 ? Math.sin(tick * 2.1) * 1.5 : 0), d.y);
+  ctx.fillStyle = "#c99a3e";
+  ctx.beginPath();
+  ctx.moveTo(-w - 2, 0);
+  ctx.bezierCurveTo(-w - 2, -h * 1.2, w + 2, -h * 1.2, w + 2, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = "#8f6a25";
+  ctx.lineWidth = 1.6;
+  for (let k = 1; k <= 4; k++) {
+    const y = -k * (h / 5);
+    const half = (w + 2) * Math.sqrt(1 - (k / 5.4) ** 2);
+    ctx.beginPath();
+    ctx.moveTo(-half, y);
+    ctx.lineTo(half, y);
+    ctx.stroke();
+  }
+  oval(ctx, 0, -3, 3.6, 3, "#3f2316");
+  ctx.restore();
+  drawSwarm(ctx, d.x, d.y - h * 0.6, tick, 2, 14);
+}
+
+/** Bees: little striped gold dots darting about a point, with a faint haze. `n` of them, within about `r`. */
+export function drawSwarm(ctx: Ctx, x: number, y: number, tick: number, n = 12, r = 13) {
+  if (n > 4) oval(ctx, x, y, r * 1.3, r, "rgba(242,193,78,0.16)");
+  for (let i = 0; i < n; i++) {
+    const a = tick * (0.21 + (i % 4) * 0.05) + i * 2.4;
+    const bx = x + Math.cos(a) * r * (0.4 + ((i * 37) % 10) / 16);
+    const by = y + Math.sin(a * 1.3) * r * 0.7;
+    ctx.fillStyle = "rgba(255,255,255,0.7)";
+    ctx.fillRect(bx - 1, by - 2.6, 2, 1.4);
+    ctx.fillStyle = "#f2c14e";
+    ctx.fillRect(bx - 2, by - 1.4, 4, 2.8);
+    ctx.fillStyle = "#3f2316";
+    ctx.fillRect(bx - 0.4, by - 1.4, 1, 2.8);
+  }
+}
+
 /** A patch of fire: three flames that flicker, over a glow. */
 export function drawFire(ctx: Ctx, f: Fire, tick: number) {
   ctx.save();

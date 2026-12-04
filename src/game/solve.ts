@@ -33,6 +33,7 @@ export function cloneMatch(m: Match): Match {
     fox: m.fox ? { ...m.fox } : null,
     hawk: m.hawk ? { ...m.hawk } : null,
     decoys: m.decoys.map((d) => ({ ...d })),
+    swarms: m.swarms.map((s) => ({ ...s })),
     fruit: m.fruit.map((f) => ({ ...f })),
     bales: m.bales.map((b) => ({ ...b })),
     eggs: m.eggs.map((e) => ({ ...e })),
@@ -88,7 +89,7 @@ function candidates(m: Match): Throw[] {
   return out;
 }
 
-/** A run of up to `throws` throws that puts every foe out, or null. Tries the best `beam` at each step. */
+/** A run of up to `throws` throws that puts every foe out, or null. Tries the best `beam` at each step, and the best signature throws to different places. */
 export function solve(m: Match, throws: number, beam = 4): Throw[] | null {
   const team = m.birds[m.active].team;
   const total = m.birds.filter((b) => b.team !== team).length;
@@ -100,7 +101,19 @@ export function solve(m: Match, throws: number, beam = 4): Throw[] | null {
     if (foesOut(r.after, team) === total) return [r.th];
   }
   if (throws <= 1) return null;
-  for (const r of tried.slice(0, beam)) {
+  // The best few, and the best signature throws that leave the thrower in different places: a shot
+  // that sets the next one up (a swap, say) scores nothing on its own.
+  const looks = tried.slice(0, beam);
+  const places = new Set<string>();
+  for (const r of tried) {
+    if (r.th.weapon !== 1 || places.size >= beam) continue;
+    const b = r.after.birds[m.active];
+    const place = `${Math.round(b.x / 24)},${Math.round(b.y / 24)}`;
+    if (places.has(place)) continue;
+    places.add(place);
+    if (!looks.includes(r)) looks.push(r);
+  }
+  for (const r of looks) {
     if (r.after.phase === "over" || !r.after.birds[r.after.active] || r.after.birds[r.after.active].team !== team) continue;
     const rest = solve(r.after, throws - 1, beam);
     if (rest) return [r.th, ...rest];
