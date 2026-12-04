@@ -105,12 +105,30 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     id: "patch", name: "Pumpkin patch", blurb: "A pumpkin that bursts into three pieces where it lands.",
     kind: "pumpkin", speed: 9.8, gravity: 1.3, wind: 0.25, size: 8, blast: 36, damage: 30, knock: 5, cluster: 3, weight: 75,
   },
+  // Clover's: shots that slow the other side down.
+  honey: {
+    id: "honey", name: "Honey pot", blurb: "Splats honey on everyone near: next turn they walk half as far and cannot jump.",
+    kind: "honey", speed: 11, gravity: 1, wind: 0.9, size: 6, blast: 30, damage: 22, knock: 2.4, sticky: true, weight: 35,
+  },
+  frost: {
+    id: "frost", name: "Cold snap", blurb: "Freezes everyone near solid: next turn they cannot walk or jump. Puts fires out.",
+    kind: "frost", speed: 11.5, gravity: 1, wind: 1, size: 5.5, blast: 26, damage: 18, knock: 2, freeze: true, weight: 40,
+  },
+  // Scramble's: shots that move birds about.
+  swap: {
+    id: "swap", name: "Switcheroo", blurb: "Scramble swaps places with the bird nearest where it lands. Nobody near? Scramble goes there.",
+    kind: "swap", speed: 11.5, gravity: 1, wind: 1, size: 5, blast: 18, damage: 14, knock: 1.5, swap: "swap", weight: 40,
+  },
+  mixup: {
+    id: "mixup", name: "Mix-up", blurb: "The two birds nearest where it lands swap places, wherever Scramble is.",
+    kind: "swap", speed: 11.5, gravity: 1, wind: 1, size: 5, blast: 18, damage: 14, knock: 1.5, swap: "mix", weight: 40,
+  },
 };
 
 /** Each bird's second signature shot, by bird. */
 export const ALT_SIGNATURE: Partial<Record<string, WeaponId>> = {
   henrietta: "softboiled", rusty: "wakeup", pip: "chirp", dot: "dustdevil", shelly: "scatter", duke: "drop",
-  goldie: "goose", ziggy: "volley", pepper: "ghost", puddles: "drake", tom: "patch",
+  goldie: "goose", ziggy: "volley", pepper: "ghost", puddles: "drake", tom: "patch", clover: "frost", scramble: "mixup",
 };
 
 /** What a chilli scatters. Not something a bird can pick. */
@@ -135,6 +153,15 @@ export const DUSTER_BOMB: WeaponDef = {
   id: "egg", name: "Seed bomb", blurb: "", kind: "seed", speed: 0, gravity: 1, wind: 1, size: 4, blast: 26, damage: 26, knock: 3.5, weight: 0,
 };
 
+/**
+ * Dig in first: while the squads build, every throw is a mound of dirt. It flies exactly as an egg does,
+ * so the aim guide shows true, and hurts nobody.
+ */
+export const MOUND: WeaponDef = {
+  id: "clod", name: "Mound of dirt", blurb: "While you dig in, every throw piles up a mound of dirt: a wall, a roof or a ramp.",
+  kind: "clod", speed: 11.5, gravity: 1, wind: 1, size: 5, blast: 0, damage: 0, knock: 0, fill: 34, weight: 20,
+};
+
 /** A lightning strike, in a farm event storm. */
 export const LIGHTNING: WeaponDef = {
   id: "egg", name: "Lightning", blurb: "", kind: "ball", speed: 0, gravity: 0, wind: 0, size: 0, blast: 30, damage: 30, knock: 5, burn: 3, weight: 0,
@@ -156,6 +183,8 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   nest: { id: "nest", name: "Nest", blurb: "The next blast to reach this bird does no damage, and shoves it half as far." },
   plank: { id: "plank", name: "Plank", blurb: "Lays a plank ahead of the bird, to bridge a gap or roof a hole." },
   twine: { id: "twine", name: "Twine", blurb: "Hooks the ground the way you aim. Swing with walk, climb with aim, let go with jump." },
+  shovel: { id: "shovel", name: "Shovel", blurb: "Digs a foxhole straight down where the bird stands, to drop into for cover." },
+  decoy: { id: "decoy", name: "Scarecrow", blurb: "Stands a scarecrow up just ahead: it stops shots, soaks up a blast or two, and fools the CPU." },
 };
 export const ITEM_IDS = Object.keys(ITEMS) as ItemId[];
 

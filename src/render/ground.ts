@@ -248,6 +248,16 @@ export class Ground {
     this.ctx.putImageData(image, 0, 0);
   }
 
+  /** Paints ground turned to mud: x, y and depth for each pixel. */
+  mud(at: number[]) {
+    const ctx = this.ctx;
+    for (let i = 0; i < at.length; i += 3) {
+      const c = mud(at[i], at[i + 1], at[i + 2]);
+      ctx.fillStyle = `#${c.toString(16).padStart(6, "0")}`;
+      ctx.fillRect(at[i], at[i + 1], 1, 1);
+    }
+  }
+
   /** Paints settled snow: one pixel at each x, y pair. */
   snow(at: number[]) {
     const ctx = this.ctx;

@@ -118,7 +118,7 @@ export function emptyRecords(): Records {
   return {
     battles: 0, wins: 0, birds: {}, mapWins: {}, unlocked: {},
     campaign: { squad: [], stars: {}, beaten: false },
-    challenges: {}, items: { boost: 0, nest: 0, plank: 0, twine: 0 },
+    challenges: {}, items: { boost: 0, nest: 0, plank: 0, twine: 0, shovel: 0, decoy: 0 },
     daily: {}, streak: { last: "", days: 0 }, dailyTries: {}, survivalBest: 0, feathers: [], fields: [], spurDone: false, survivalRun: null, puzzles: [], tourney: null, hats: [], worn: {},
     flock: {}, golf: {}, road: null, roadBest: 0, rush: null, rushBest: 0, adapt: 1,
   };

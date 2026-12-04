@@ -298,7 +298,7 @@ export class Tutor {
       // The last lesson hands over one of each item to try.
       if (id === "done" && !this.kitted) {
         this.kitted = true;
-        me.items = { boost: 1, nest: 1, plank: 1, twine: 0 };
+        me.items = { boost: 1, nest: 1, plank: 1, twine: 0, shovel: 1, decoy: 1 };
       }
     }
 

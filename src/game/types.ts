@@ -30,13 +30,15 @@ interface Look {
 export type WeaponId =
   | "egg" | "brunch" | "crow" | "cheep" | "clod" | "mine" | "boot" | "golden" | "quill" | "chilli" | "decree" | "edict" | "skim" | "pumpkin"
   // Second signature shots, unlocked in Your flock.
-  | "softboiled" | "wakeup" | "chirp" | "dustdevil" | "scatter" | "drop" | "goose" | "volley" | "ghost" | "drake" | "patch";
+  | "softboiled" | "wakeup" | "chirp" | "dustdevil" | "scatter" | "drop" | "goose" | "volley" | "ghost" | "drake" | "patch"
+  // Clover's and Scramble's, and their second ones.
+  | "honey" | "frost" | "swap" | "mixup";
 
 /** Things a bird carries besides its shots. Using one never ends the turn. */
-export type ItemId = "boost" | "nest" | "plank" | "twine";
+export type ItemId = "boost" | "nest" | "plank" | "twine" | "shovel" | "decoy";
 
 /** What a shot looks like in the air. */
-export type ShotKind = "egg" | "crow" | "cheep" | "clod" | "shard" | "ball" | "golden" | "quill" | "chilli" | "seed" | "skim" | "pumpkin";
+export type ShotKind = "egg" | "crow" | "cheep" | "clod" | "shard" | "ball" | "golden" | "quill" | "chilli" | "seed" | "skim" | "pumpkin" | "honey" | "frost" | "swap";
 
 export interface WeaponDef {
   id: WeaponId;
@@ -77,6 +79,15 @@ export interface WeaponDef {
   skims?: number;
   /** Leaves a patch burning where it goes off, for this many turns. */
   burn?: number;
+  /** Birds it catches are stuck on their next turn: half the walk, and no jumping. */
+  sticky?: boolean;
+  /** Birds it catches are frozen solid on their next turn: no walking or jumping at all. */
+  freeze?: boolean;
+  /**
+   * Where it lands, birds change places. "swap": the thrower and the nearest bird (or, with
+   * nobody near, the thrower goes there itself). "mix": the two birds nearest to it.
+   */
+  swap?: "swap" | "mix";
   /** How far it pushes the thrower's next turn back, when turns go by weight. */
   weight: number;
 }
@@ -119,6 +130,10 @@ export interface ChickenDef {
   thickNest?: boolean;
   /** Its shots leave a trail of gold sparkles: a top-level bird of your flock. Only for show. */
   trail?: boolean;
+  /** Fire never burns it (a perk). */
+  fireproof?: boolean;
+  /** Never dizzy, stuck or frozen (a perk). */
+  clearHead?: boolean;
 }
 
 export interface Chicken {
@@ -185,6 +200,10 @@ export interface Chicken {
   rope: { x: number; y: number; len: number } | null;
   /** Hit hard: on its next turn it cannot walk or jump. */
   dizzy: number;
+  /** Frozen by a cold snap: dizzy, but drawn in ice. Thaws when its turn comes. */
+  frozen: boolean;
+  /** Honey: 1, caught, so its next turn is stuck (half the walk, no jumping); 2, stuck now. */
+  sticky: number;
   /** Been in the water: its own turns left before it dries out; fire cannot burn it till then. */
   soaked: number;
   /** Crop dusters it can call in. */
@@ -289,6 +308,32 @@ export interface Egg {
   /** Who laid it. */
   mother: number;
   alive: boolean;
+}
+
+/** A scarecrow a bird has stuck in the ground: it stops shots, soaks up blasts, and looks enough like a bird to fool the CPU. */
+export interface Decoy {
+  x: number;
+  y: number;
+  vy: number;
+  hp: number;
+  team: number;
+}
+
+/** A hawk, come down on the yard during a farm event: it snatches a bird and drops it somewhere else. */
+export interface Hawk {
+  x: number;
+  y: number;
+  dir: 1 | -1;
+  /** The bird it is after, or carrying. */
+  target: number;
+  /** It has the bird in its talons. */
+  carry: boolean;
+  /** Where it means to let go. */
+  dropX: number;
+  /** It has let go (or been scared off) and is flying away. */
+  done: boolean;
+  /** Ticks since it came. */
+  t: number;
 }
 
 /** A fox, come in after the birds during a farm event. */
@@ -495,10 +540,24 @@ export type GameEvent =
   | { type: "ballStop"; x: number; y: number; team: number }
   | { type: "stomp"; bird: number; x: number; y: number }
   | { type: "foxes"; bird: number }
-  | { type: "corn"; team: number; amount: number };
+  | { type: "corn"; team: number; amount: number }
+  | { type: "stuck"; bird: number }
+  | { type: "freeze"; bird: number }
+  /** Birds changed places: `b` is -1 when the thrower went to the spot on its own. */
+  | { type: "swap"; a: number; b: number; x: number; y: number }
+  | { type: "decoy"; x: number; y: number; team: number }
+  | { type: "decoyDown"; x: number; y: number }
+  | { type: "shovel"; bird: number; x: number; y: number }
+  | { type: "grab"; bird: number }
+  | { type: "letDrop"; bird: number }
+  /** Ground turned to mud: x, y and depth for each pixel. */
+  | { type: "muddy"; at: number[] }
+  /** Dig in first: a building turn, and how many rounds of building are left after this one. */
+  | { type: "build"; left: number }
+  | { type: "fight" };
 
 /** What the farm can throw at a battle, every few turns, when the farm events rule is on. */
-export type FarmEvent = "gust" | "fox" | "storm" | "bounty";
+export type FarmEvent = "gust" | "fox" | "storm" | "bounty" | "hawk" | "mud";
 
 export interface Terrain {
   w: number;
@@ -547,6 +606,8 @@ export interface Rules {
   hillTarget?: number;
   /** Egg golf: one bird, one hole, as few throws as possible. */
   golf?: boolean;
+  /** Dig in first: the first rounds are for building (mounds of dirt, planks, holes), not fighting. */
+  digIn?: boolean;
   /** Mutators. */
   lowGravity?: boolean;
   giantBlasts?: boolean;
@@ -587,8 +648,11 @@ export interface Match {
   teams: number;
   /** Which side each squad is on. Every squad is its own side unless it is a team battle. */
   side: number[];
-  /** Farm events: the fox, if one is about. */
+  /** Farm events: the fox, if one is about, and the hawk. */
   fox: Fox | null;
+  hawk: Hawk | null;
+  /** Scarecrows stuck in the ground. */
+  decoys: Decoy[];
   /** The orchard's trees and apples. */
   trees: Tree[];
   fruit: Fruit[];

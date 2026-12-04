@@ -1,4 +1,4 @@
-import type { Bale, Crate, Drum, Egg, Fire, ItemId, Mine, Shot, ShotKind, Spring, Windmill } from "../game";
+import type { Bale, Crate, Decoy, Drum, Egg, Fire, ItemId, Mine, Shot, ShotKind, Spring, Windmill } from "../game";
 import { BARN, BARN_DEEP, CARROT, CREAM, CREAM_DEEP, INK, LEAF, STRAW, STRAW_DEEP } from "../palette";
 
 // Everything on the battlefield that is not a chicken or the ground: shots in the air, mines
@@ -114,6 +114,44 @@ export function drawShotKind(ctx: Ctx, kind: ShotKind, z: number, t: number) {
       ctx.rotate(t * 0.4);
       oval(ctx, 0, 0, z * 1.35, z * 0.75, "#8d867e");
       oval(ctx, -z * 0.2, -z * 0.15, z * 0.9, z * 0.42, "#b2aba3");
+      break;
+    case "honey":
+      // A little pot of honey, dripping.
+      ctx.rotate(t * 0.18);
+      oval(ctx, 0, z * 0.15, z * 1.05, z * 0.95, "#c98a2a");
+      oval(ctx, 0, -z * 0.15, z * 0.95, z * 0.55, "#f0b840");
+      ctx.fillStyle = "#8a5a22";
+      ctx.fillRect(-z * 0.75, -z * 0.95, z * 1.5, z * 0.35);
+      oval(ctx, z * 0.55, z * 0.95, z * 0.22, z * 0.36, "#f0b840");
+      break;
+    case "frost":
+      // An egg rimed with ice, glinting.
+      ctx.rotate(t * 0.3);
+      oval(ctx, 0, 0, z * 1.0, z * 1.3, "#dff1fb");
+      oval(ctx, z * 0.15, z * 0.5, z * 0.62, z * 0.48, "#a9d4ec");
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = Math.max(1, z * 0.18);
+      ctx.beginPath();
+      for (let i = 0; i < 3; i++) {
+        const a = (i * Math.PI) / 3;
+        ctx.moveTo(-z * 0.3 + Math.cos(a) * z * 0.45, -z * 0.35 + Math.sin(a) * z * 0.45);
+        ctx.lineTo(-z * 0.3 - Math.cos(a) * z * 0.45, -z * 0.35 - Math.sin(a) * z * 0.45);
+      }
+      ctx.stroke();
+      break;
+    case "swap":
+      // A speckled egg with a swirl round it.
+      ctx.rotate(t * 0.35);
+      oval(ctx, 0, 0, z * 1.0, z * 1.3, "#c7b6e6");
+      oval(ctx, z * 0.15, z * 0.5, z * 0.62, z * 0.48, "#a493cc");
+      for (const [gx, gy] of [[-0.4, -0.4], [0.3, -0.7], [0.4, 0.2], [-0.2, 0.6]]) oval(ctx, gx * z, gy * z, z * 0.15, z * 0.15, "#6f5c99");
+      ctx.strokeStyle = CREAM;
+      ctx.lineWidth = Math.max(1, z * 0.2);
+      ctx.beginPath();
+      ctx.arc(0, 0, z * 1.6, 0.2, 1.9);
+      ctx.moveTo(-z * 1.6, 0);
+      ctx.arc(0, 0, z * 1.6, Math.PI + 0.2, Math.PI + 1.9);
+      ctx.stroke();
       break;
     case "pumpkin":
       // A big orange pumpkin with a stalk, tumbling slowly.
@@ -347,6 +385,24 @@ export function drawItemIcon(ctx: Ctx, item: ItemId | "duster", size: number) {
     ctx.stroke();
   } else if (item === "duster") {
     drawPlaneShape(ctx, 0.8);
+  } else if (item === "shovel") {
+    // A spade, handle up.
+    ctx.save();
+    ctx.rotate(0.5);
+    ctx.fillStyle = "#8a5a32";
+    ctx.fillRect(-1.2, -10, 2.4, 12);
+    ctx.fillRect(-3.5, -10, 7, 2);
+    ctx.fillStyle = "#c9ced6";
+    ctx.beginPath();
+    ctx.moveTo(-5, 1);
+    ctx.lineTo(5, 1);
+    ctx.lineTo(4, 8);
+    ctx.quadraticCurveTo(0, 11, -4, 8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  } else if (item === "decoy") {
+    drawScarecrow(ctx, 0, 9, CREAM, 0.48);
   } else {
     // Two planks.
     ctx.fillStyle = "#b07a4e";
@@ -361,6 +417,108 @@ export function drawItemIcon(ctx: Ctx, item: ItemId | "duster", size: number) {
     }
     ctx.restore();
   }
+  ctx.restore();
+}
+
+/**
+ * A scarecrow at (x, y), feet on the ground: a post, a crossbar of arms, a sack head under a straw hat,
+ * and a sash in its squad's colour. `z` scales it from its full height (about 44).
+ */
+function drawScarecrow(ctx: Ctx, x: number, y: number, sash: string, z = 1, lean = 0) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(z, z);
+  ctx.rotate(lean);
+  ctx.fillStyle = "#6b4028";
+  ctx.fillRect(-1.6, -30, 3.2, 30);
+  // Arms: a crossbar with a ragged sleeve.
+  ctx.fillRect(-15, -27, 30, 3);
+  ctx.fillStyle = "#8f3a2c";
+  ctx.beginPath();
+  ctx.moveTo(-9, -29);
+  ctx.lineTo(9, -29);
+  ctx.lineTo(7, -12);
+  ctx.lineTo(-7, -12);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = sash;
+  ctx.beginPath();
+  ctx.moveTo(-8, -27);
+  ctx.lineTo(-5, -27);
+  ctx.lineTo(7, -15);
+  ctx.lineTo(4, -15);
+  ctx.closePath();
+  ctx.fill();
+  // Straw out of the cuffs.
+  ctx.strokeStyle = STRAW;
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  for (const s of [-1, 1]) for (const dy of [-2, 0, 2]) {
+    ctx.moveTo(s * 15, -25.5);
+    ctx.lineTo(s * 18.5, -25.5 + dy);
+  }
+  ctx.stroke();
+  oval(ctx, 0, -35, 5.5, 6, "#d8b77a");
+  oval(ctx, -2, -36, 0.9, 0.9, INK);
+  oval(ctx, 2, -36, 0.9, 0.9, INK);
+  ctx.fillStyle = STRAW_DEEP;
+  ctx.fillRect(-9, -41.5, 18, 2.2);
+  ctx.beginPath();
+  ctx.moveTo(-5, -41);
+  ctx.lineTo(0, -46);
+  ctx.lineTo(5, -41);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+export function drawDecoy(ctx: Ctx, d: Decoy, sash: string) {
+  // It leans further the more it has taken.
+  drawScarecrow(ctx, d.x, d.y + 1, sash, 1, (1 - d.hp / 40) * 0.25 * (d.x % 2 < 1 ? 1 : -1));
+}
+
+/** The hawk: broad wings beating, a hooked beak, talons out when it has something. */
+export function drawHawk(ctx: Ctx, x: number, y: number, dir: 1 | -1, t: number, carrying: boolean) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(dir, 1);
+  const beat = Math.sin(t * (carrying ? 0.35 : 0.22));
+  for (const s of [-1, 1]) {
+    ctx.fillStyle = s < 0 ? "#5b3a22" : "#6f4a2c";
+    ctx.beginPath();
+    ctx.moveTo(-4, -2);
+    ctx.quadraticCurveTo(-10, -14 * beat * s - 6 * s, -30, -18 * beat * s - 2);
+    ctx.quadraticCurveTo(-14, -4 * s, 6, 0);
+    ctx.closePath();
+    ctx.fill();
+  }
+  oval(ctx, 0, 0, 13, 6, "#7a5030");
+  oval(ctx, 2, 2, 9, 3.5, "#e8d8b8");
+  ctx.fillStyle = "#5b3a22";
+  ctx.beginPath();
+  ctx.moveTo(-12, -2);
+  ctx.lineTo(-22, -5);
+  ctx.lineTo(-22, 4);
+  ctx.closePath();
+  ctx.fill();
+  oval(ctx, 12, -3, 5, 4.5, "#7a5030");
+  oval(ctx, 13.5, -4, 1.2, 1.2, INK);
+  ctx.fillStyle = STRAW_DEEP;
+  ctx.beginPath();
+  ctx.moveTo(16, -4);
+  ctx.quadraticCurveTo(21, -3, 18, 1);
+  ctx.lineTo(16, -1);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = STRAW_DEEP;
+  ctx.lineWidth = 1.6;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  for (const lx of [-2, 3]) {
+    ctx.moveTo(lx, 4);
+    ctx.lineTo(lx + (carrying ? 0 : -3), carrying ? 12 : 8);
+  }
+  ctx.stroke();
   ctx.restore();
 }
 

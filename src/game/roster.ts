@@ -118,6 +118,22 @@ export const ROSTER: readonly ChickenDef[] = [
     look: { comb: 0.7, wattle: 2.4, tail: "plume", spots: "#a58363" },
     signature: "pumpkin", ammo: 2,
   }),
+  build({
+    id: "clover", name: "Clover", breed: "hen", tagline: "Keeper of the beehives",
+    style: "Slows the other side down: honey to stick their feet, frost to stop them dead.",
+    hp: 104,
+    colors: { body: "#7a5a3a", belly: "#e7b84a", wing: "#664a2f", comb: BARN, beak: STRAW, leg: STRAW_DEEP, tail: "#e7b84a", eye: INK },
+    look: { comb: 0.9, wattle: 0.9, tail: "tuft", spots: "#e7b84a" },
+    signature: "honey", ammo: 3,
+  }),
+  build({
+    id: "scramble", name: "Scramble", breed: "chick", tagline: "Here one second, gone the next",
+    style: "Swaps places with whatever its egg lands by. Gets out of trouble, and puts others in it.",
+    hp: 88,
+    colors: { body: "#b9c4d6", belly: "#9aa7bd", wing: "#8d9ab2", comb: "#8d9ab2", beak: CARROT, leg: CARROT, tail: "#9aa7bd", eye: INK },
+    look: { comb: 0, wattle: 0, tail: "none", spots: "#6f7c94" },
+    signature: "swap", ammo: 3,
+  }),
 ];
 
 /** What hatches from Henrietta's egg: a small, quick chick that can only peck and throw eggs. */

@@ -207,7 +207,7 @@ export function roadSetup(run: RoadRun): Setup {
 export function roadOffers(run: RoadRun): string[] {
   const rnd = makeRandom(run.seed + run.stage * 31337);
   // Items and numbers stack; the one-off perks are not offered twice.
-  const once = ["heavy", "thick", "steady"];
+  const once = ["heavy", "thick", "steady", "fireproof", "clear"];
   const pool = PERK_IDS.filter((p) => !(once.includes(p) && run.perks.includes(p)));
   return shuffled(pool, rnd).slice(0, 3);
 }
