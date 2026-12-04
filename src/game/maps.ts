@@ -41,6 +41,10 @@ export interface MapDef {
   steel?: boolean;
   /** Patches of mud on the surface, this many. */
   mud?: number;
+  /** Patches of honey-soaked ground on the surface, this many: heavy going, and only a hop to jump off. */
+  honey?: number;
+  /** Beehives standing about, this many: a blast lets the bees out, and they sting the nearest bird. */
+  hives?: number;
   /** A hand-drawn field's things, where the editor put them (x positions). */
   place?: { windmills?: number[]; springs?: number[]; bales?: number[]; hill?: number; hole?: number };
   /** Windmills whose sails push passing shots, this many. */
@@ -450,7 +454,31 @@ const silo: MapDef = {
   },
 };
 
-export const MAPS: readonly MapDef[] = [barnyard, cornfield, henhouse, rooftop, pond, burrows, haystacks, winter, orchard, silo];
+const meadow: MapDef = {
+  id: "meadow",
+  honey: 4,
+  hives: 3,
+  name: "The beehive meadow",
+  blurb: "Long grass and wild flowers over two low hills, with a stream between.",
+  w: 1600,
+  h: 900,
+  waterY: 850,
+  windMax: 0.65,
+  drink: "the stream",
+  twist: "Beehives: a blast lets the bees out, and they sting whoever is nearest. Honey on the ground is heavy going.",
+  build(t, rnd) {
+    const n = waves(rnd, [[560, 30], [190, 12], [70, 3]]);
+    const hills = [t.w * (0.24 + rnd() * 0.08), t.w * (0.68 + rnd() * 0.08)];
+    const stream = (hills[0] + hills[1]) / 2 + (rnd() - 0.5) * 60;
+    fillBelow(t, (x) => 660 + n(x) - hills.reduce((sum, h) => sum + 110 * gauss((x - h) / 150), 0) + 230 * gauss((x - stream) / 60) + shore(x, t.w), SOIL);
+    // A stone wall along one of the hills, to hide behind.
+    const x = hills[rnd() < 0.5 ? 0 : 1] + (rnd() - 0.5) * 120;
+    const y = Math.min(top(t, x - 40), top(t, x + 40));
+    fillRect(t, x - 42, y - 30, x + 42, y + 12, HARD);
+  },
+};
+
+export const MAPS: readonly MapDef[] = [barnyard, cornfield, henhouse, rooftop, pond, burrows, haystacks, winter, orchard, silo, meadow];
 
 /** Where things stand in the training yard: the learner, the flag to walk to, the bale to jump, and the scarecrow. */
 export const TRAINING_MARKS = { start: 250, flag: 335, bale: [380, 420] as const, target: 930 };

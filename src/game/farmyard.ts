@@ -629,3 +629,58 @@ export function moveFruit(m: Match) {
     }
   }
 }
+
+/** How far bees out of a broken hive will go after a bird, and how hard they sting. */
+const SWARM_CHASE = 300;
+
+export const SWARM_STING = 14;
+
+/** The bird the bees go for: the nearest one standing, within reach of where they are. */
+export function swarmTarget(m: Match, x: number, y: number): number {
+  let best = -1;
+  let near = SWARM_CHASE;
+  for (const b of m.birds) {
+    if (!fit(b)) continue;
+    const d = Math.hypot(b.x - x, b.y - bodyOf(b).centre - y);
+    if (d < near) {
+      near = d;
+      best = b.id;
+    }
+  }
+  return best;
+}
+
+/** A beehive caught in a blast: out come the bees. */
+export function letOutBees(m: Match, x: number, y: number, by: number) {
+  m.swarms.push({ x, y, target: swarmTarget(m, x, y), by, t: 0 });
+  m.events.push({ type: "swarm", x, y });
+}
+
+/** Bees: after their bird, a sting, and off. With nobody near, they drift away up. */
+export function moveSwarms(m: Match) {
+  for (let i = m.swarms.length - 1; i >= 0; i--) {
+    const s = m.swarms[i];
+    s.t++;
+    // Their bird has gone: the next nearest will do.
+    if (s.target >= 0 && !fit(m.birds[s.target])) s.target = swarmTarget(m, s.x, s.y);
+    const b = s.target >= 0 && s.t < 420 ? m.birds[s.target] : null;
+    if (!b) {
+      s.y -= 2.5;
+      if (s.y < -40 || s.t > 540) m.swarms.splice(i, 1);
+      continue;
+    }
+    const tx = b.x;
+    const ty = b.y - bodyOf(b).centre;
+    const d = Math.hypot(tx - s.x, ty - s.y);
+    if (d < 8) {
+      hurt(m, b, SWARM_STING, s.by);
+      m.events.push({ type: "sting", bird: b.id });
+      m.swarms.splice(i, 1);
+      continue;
+    }
+    // Slow off the mark, then quicker than a bird can walk.
+    const speed = Math.min(d, s.t < 30 ? 1.5 : 3.2);
+    s.x += ((tx - s.x) / d) * speed;
+    s.y += ((ty - s.y) / d) * speed;
+  }
+}

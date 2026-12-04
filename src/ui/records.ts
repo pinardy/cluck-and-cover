@@ -108,7 +108,7 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   { id: "giant-slayer", name: "Giant slayer", how: "Beat the Gobbler in a boss raid." },
   { id: "road-end", name: "End of the road", how: "Win every battle on the long road." },
   { id: "rush-end", name: "Boss of bosses", how: "Win all five fights of a boss rush." },
-  { id: "veteran", name: "Veteran", how: "Get a bird to the top level." },
+  { id: "veteran", name: "Veteran", how: "Get a bird to level 4 in Your flock." },
 ];
 
 const KEY = "cluck-and-cover:records";
@@ -136,11 +136,13 @@ export function loadRecords(): Records {
 // Your flock: birds earn experience in battle and level up; each level offers a choice of two perks.
 
 /** Experience needed for each level. */
-export const LEVELS = [100, 260, 480, 760];
+export const LEVELS = [100, 260, 480, 760, 1100];
 /** The level at which a bird can take its second signature shot into battle. */
 export const ALT_LEVEL = 2;
 /** The two perks each level offers. */
-export const LEVEL_CHOICES: [string, string][] = [["legs", "arm"], ["tough", "ammo"], ["nest", "twine"], ["heavy", "steady"]];
+export const LEVEL_CHOICES: [string, string][] = [["legs", "arm"], ["tough", "ammo"], ["nest", "twine"], ["heavy", "steady"], ["fireproof", "clear"]];
+/** From this level a bird's shots sparkle, and it counts as a veteran. */
+export const SPARKLE_LEVEL = 4;
 
 export const levelOf = (xp: number) => LEVELS.filter((n) => xp >= n).length;
 
@@ -300,7 +302,7 @@ export function record(prev: Records, rep: BattleReport): { next: Records; earne
   if ((won && rep.mode === "raid") || (rep.stage?.id === "farm-gobbler" && rep.stage.stars > 0)) earned.add("giant-slayer");
   if (r.roadBest >= ROAD_LENGTH) earned.add("road-end");
   if (r.rushBest >= RUSH_STAGES.length) earned.add("rush-end");
-  if (Object.values(r.flock).some((f) => levelOf(f.xp) >= LEVELS.length)) earned.add("veteran");
+  if (Object.values(r.flock).some((f) => levelOf(f.xp) >= SPARKLE_LEVEL)) earned.add("veteran");
 
   const fresh = ACHIEVEMENTS.filter((a) => earned.has(a.id) && !r.unlocked[a.id]);
   const today = new Date().toISOString().slice(0, 10);
@@ -311,7 +313,7 @@ export function record(prev: Records, rep: BattleReport): { next: Records; earne
 // Field codes: a field's short name and its seed, so a field can be passed on and played again.
 
 const SHORT: Record<string, string> = {
-  barnyard: "BARN", cornfield: "CORN", henhouse: "HENS", rooftop: "ROOF", pond: "POND", burrows: "MOLE", haystacks: "HAYS", winter: "SNOW", orchard: "ORCH", silo: "SILO",
+  barnyard: "BARN", cornfield: "CORN", henhouse: "HENS", rooftop: "ROOF", pond: "POND", burrows: "MOLE", haystacks: "HAYS", winter: "SNOW", orchard: "ORCH", silo: "SILO", meadow: "BEES",
 };
 
 const SEED_LIMIT = 36 ** 5;

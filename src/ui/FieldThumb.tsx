@@ -15,6 +15,7 @@ export const TINTS: Record<string, [string, string, string]> = {
   winter: ["#93a6ba", "#ffffff", "#b9dcec"],
   orchard: ["#8a5f3a", "#4f9a5f", "#7d4d30"],
   silo: ["#8a5f3a", "#4f9a5f", "#a9b2b9"],
+  meadow: ["#9a7448", "#6fae4f", "#b5b0a2"],
 };
 
 /** Paints a hand-drawn field onto a canvas of any size: backdrop, ground, water. */

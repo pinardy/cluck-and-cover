@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { Cpu, NO_INPUT, ROSTER, WEAPONS, step } from "./index";
+import { Cpu, NO_INPUT, ROSTER, WEAPONS, step, type GameEvent } from "./index";
 import { buildTurns, building } from "./core";
 import { farmEvent, moveHawk } from "./farmyard";
 import { withPerks, PERKS } from "./perks";
 import { explode } from "./shots";
-import { MUD } from "./terrain";
+import { HONEY, MUD, fillRect } from "./terrain";
+import { DRUM_H } from "./core";
 import { calm, drop, flatten, foe, make, run, throwAt, untilNextTurn } from "./testkit";
 
 // The newer parts of the game: Clover's honey and frost, Scramble's swaps, the shovel and the
@@ -300,6 +301,105 @@ describe("new perks", () => {
     untilNextTurn(m);
     expect(me.hp).toBe(hp);
     expect(Object.keys(PERKS)).toEqual(expect.arrayContaining(["digger", "scarecrow", "fireproof", "clear"]));
+  });
+});
+
+describe("the beehive meadow", () => {
+  it("has honey patches and beehives, wherever it is built", () => {
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const m = calm("meadow", {}, undefined, seed);
+      expect(m.drums.filter((d) => d.hive).length).toBeGreaterThanOrEqual(2);
+      expect(m.terrain.solid.includes(HONEY)).toBe(true);
+    }
+  });
+
+  it("a blast on a hive lets the bees out: they sting the nearest bird, and the thrower gets the credit", () => {
+    const m = calm("meadow", {}, [["pip"], ["dot"]]);
+    const floor = flatten(m);
+    const me = m.birds[m.active];
+    const them = foe(m);
+    me.x = 200;
+    them.x = 900;
+    m.drums = [{ x: 820, y: floor, vy: 0, fuse: -1, by: -1, hive: true }];
+    const hp = them.hp;
+    drop(m, "egg", 820, floor - DRUM_H / 2);
+    const seen = untilNextTurn(m);
+    expect(seen.some((e) => e.type === "swarm")).toBe(true);
+    expect(seen.some((e) => e.type === "sting" && e.bird === them.id)).toBe(true);
+    expect(them.hp).toBeLessThan(hp);
+    expect(me.stats.dealt).toBeGreaterThan(0);
+    expect(m.drums.length).toBe(0);
+    expect(m.swarms.length).toBe(0);
+  });
+
+  it("with nobody near, the bees just leave", () => {
+    const m = calm("meadow", {}, [["pip"], ["dot"]]);
+    const floor = flatten(m);
+    m.birds[0].x = 100;
+    m.birds[1].x = 1500;
+    m.drums = [{ x: 800, y: floor, vy: 0, fuse: -1, by: -1, hive: true }];
+    const hp = m.birds.map((b) => b.hp);
+    drop(m, "egg", 800, floor - DRUM_H / 2);
+    const seen = untilNextTurn(m);
+    expect(seen.some((e) => e.type === "swarm")).toBe(true);
+    expect(seen.some((e) => e.type === "sting")).toBe(false);
+    expect(m.birds.map((b) => b.hp)).toEqual(hp);
+  });
+
+  it("honey ground takes three times the legs, and only lets a bird hop", () => {
+    const m = calm("meadow", {}, [["pip"], ["dot"]]);
+    const floor = flatten(m);
+    const me = m.birds[m.active];
+    me.x = 400;
+    const walk = (material: number) => {
+      fillRect(m.terrain, 0, floor, m.terrain.w, floor + 12, material);
+      me.x = 400;
+      m.stamina = me.def.stamina;
+      run(m, 20, { ...NO_INPUT, move: 1 });
+      // Legs used for each unit walked.
+      return (me.def.stamina - m.stamina) / (me.x - 400);
+    };
+    expect(walk(HONEY)).toBeCloseTo(walk(1) * 3, 1);
+    // A jump off honey goes barely half as high.
+    const high = (material: number) => {
+      fillRect(m.terrain, 0, floor, m.terrain.w, floor + 12, material);
+      me.x = 400;
+      me.y = floor;
+      me.vx = 0;
+      me.grounded = true;
+      m.stamina = me.def.stamina;
+      let top = floor;
+      step(m, { ...NO_INPUT, jump: true });
+      for (let i = 0; i < 80; i++) {
+        step(m);
+        top = Math.min(top, me.y);
+      }
+      return floor - top;
+    };
+    const onGrass = high(1);
+    expect(high(HONEY)).toBeLessThan(onGrass * 0.5);
+  });
+
+  it("the CPU does not let the bees out next to itself", () => {
+    const m = calm("meadow", {}, [["pip"], ["dot"]]);
+    const floor = flatten(m);
+    const me = m.birds[m.active];
+    const them = foe(m);
+    me.x = 300;
+    them.x = 1100;
+    // A hive right at the CPU's feet, and one beside the other side.
+    m.drums = [{ x: 340, y: floor, vy: 0, fuse: -1, by: -1, hive: true }, { x: 1060, y: floor, vy: 0, fuse: -1, by: -1, hive: true }];
+    const cpu = new Cpu("hard", 3);
+    for (let i = 0; i < 4000 && !m.fired; i++) step(m, cpu.input(m));
+    const seen: GameEvent[] = [];
+    const turn = m.turnNo;
+    for (let i = 0; i < 3000 && m.turnNo === turn; i++) {
+      step(m, cpu.input(m));
+      seen.push(...m.events);
+    }
+    const stung = seen.filter((e) => e.type === "sting").map((e) => (e as { bird: number }).bird);
+    expect(stung).not.toContain(me.id);
+    expect(m.drums.some((d) => d.x === 340)).toBe(true);
   });
 });
 

@@ -6,7 +6,7 @@ import { AIM_MAX, AIM_MIN, CHARGE_TICKS } from "./weapons";
 import { HATCH_TURNS, TIDE, TILT, buildTurns, building, clamp, endTurn, fit, hurt, knockOut, paceRise } from "./core";
 import { fire, millTurn, moveDrums, moveMines, movePlane, moveShots } from "./shots";
 import { bowl, kick, legs, letGo, moveBird, peck } from "./moves";
-import { burnFires, buy, dropCrate, farmEvent, hatch, layEgg, moveBales, moveCrates, moveDecoys, moveEggs, moveFox, moveFruit, moveHawk, moveSprings, placeDummy, stomp, whistle } from "./farmyard";
+import { burnFires, buy, dropCrate, farmEvent, hatch, layEgg, moveBales, moveCrates, moveDecoys, moveSwarms, moveEggs, moveFox, moveFruit, moveHawk, moveSprings, placeDummy, stomp, whistle } from "./farmyard";
 
 // One tick of the battle, sixty times a second. A turn goes: move and aim ("turn"), the shot
 // flies ("flight") while the bird has a few seconds to walk to safety, the dust settles and
@@ -279,6 +279,7 @@ function settled(m: Match): boolean {
     m.fox === null &&
     m.hawk === null &&
     m.decoys.every((d) => d.vy === 0) &&
+    m.swarms.length === 0 &&
     m.fruit.every((f) => !f.falling)
   );
 }
@@ -461,6 +462,7 @@ export function step(m: Match, input: Input = NO_INPUT) {
   if (m.fox) moveFox(m);
   if (m.hawk) moveHawk(m);
   if (m.decoys.length) moveDecoys(m);
+  if (m.swarms.length) moveSwarms(m);
   if (m.fruit.length) moveFruit(m);
   if (m.phase === "turn" && !fit(m.birds[m.active])) endTurn(m);
   if (m.phase === "flight" && m.shots.length === 0) endTurn(m);

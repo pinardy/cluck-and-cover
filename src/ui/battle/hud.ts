@@ -50,6 +50,8 @@ export function tipFor(e: GameEvent, m: Match, mine: (bird: number) => boolean):
       return { id: "decoy", text: "A scarecrow stops shots and soaks up blasts, and the CPU cannot tell it from a bird." };
     case "grab":
       return { id: "hawk", text: "A hawk carries a bird off and drops it somewhere dry if it can. A blast near it makes it let go." };
+    case "swarm":
+      return { id: "swarm", text: "The bees are out: they go for whichever bird is nearest the hive, wherever it walks. Blow a hive up next to the other side." };
     case "build":
       return { id: "build", text: "Digging in: for the first rounds every throw is a mound of dirt. Build walls, and use the shovel and plank each bird was given." };
     default:
@@ -213,7 +215,7 @@ const SOUND: Partial<Record<GameEvent["type"], SfxName>> = {
   bowl: "wallop", tide: "wind", baleRoll: "thump", baleHit: "wallop", ricochet: "bounce", squelch: "dirt", spread: "pop", eggCrack: "crack",
   lay: "pick", hatch: "cheep", buy: "pick", rope: "tap", ropeMiss: "tick", letGo: "flap", spring: "bounce", plane: "wind", bombs: "throw",
   hillScore: "pick", holed: "super", penalty: "splash", ballStop: "tap", stomp: "bigBoom", foxes: "gasp", swim: "splash", ashore: "splash",
-  stuck: "splat", freeze: "crack", swap: "super", decoy: "thump", decoyDown: "crack", shovel: "dig", grab: "gasp", letDrop: "flap", muddy: "dirt",
+  stuck: "splat", freeze: "crack", swap: "super", decoy: "thump", decoyDown: "crack", shovel: "dig", grab: "gasp", letDrop: "flap", muddy: "dirt", swarm: "crack", sting: "peck",
   build: "round", fight: "fight",
 };
 

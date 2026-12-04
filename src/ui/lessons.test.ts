@@ -43,7 +43,37 @@ describe("the new advanced lessons", () => {
     m.phase = "flight";
     t.update(m, []);
     expect(t.coaching.passed).toBe(true);
-    expect(onward(t, m)).toBe("graduate");
+    expect(onward(t, m)).toBe("shovel");
     expect(m.rules.weather).not.toBe("fog");
+  });
+
+  it("the shovel and scarecrow lessons stock the item and pass when it is used", () => {
+    for (const [id, next] of [["shovel", "decoy"], ["decoy", "honey"]] as const) {
+      const { m, t } = at(id);
+      m.birds[0].items[id] = 0;
+      t.update(m, []);
+      expect(m.birds[0].items[id]).toBe(1);
+      const e = id === "shovel" ? { type: "shovel" as const, bird: 0, x: 0, y: 0 } : { type: "decoy" as const, x: 0, y: 0, team: 0 };
+      t.update(m, [e]);
+      expect(onward(t, m)).toBe(next);
+    }
+  });
+
+  it("honey and frost are lent to Henrietta, pass on a splat, and her own shot comes back after", () => {
+    const { m, t } = at("honey");
+    const me = m.birds[0];
+    const dummy = m.birds[1];
+    expect(me.def.signature).toBe("honey");
+    explode(m, dummy.x, dummy.y - 10, WEAPONS.honey, me.id);
+    t.update(m, m.events.splice(0));
+    expect(onward(t, m)).toBe("frost");
+    expect(me.def.signature).toBe("frost");
+    explode(m, dummy.x, dummy.y - 10, WEAPONS.frost, me.id);
+    t.update(m, m.events.splice(0));
+    expect(onward(t, m)).toBe("swap");
+    expect(me.def.signature).toBe("swap");
+    t.update(m, [{ type: "swap", a: me.id, b: dummy.id, x: dummy.x, y: dummy.y }]);
+    expect(onward(t, m)).toBe("graduate");
+    expect(me.def.signature).toBe("brunch");
   });
 });

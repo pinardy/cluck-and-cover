@@ -84,6 +84,16 @@ const EFFECTS: Handlers = {
     over(fx, b, "Snatched by a hawk!", "#ee8f3b", 14);
     fx.shake(4);
   },
+  swarm: (e, fx) => {
+    fx.p.feathers(e.x, e.y, STRAW, 10, 2.2);
+    fx.p.word(e.x, e.y - 40, "The bees are out!", "#f2c14e", 15);
+    fx.shake(3);
+  },
+  sting: (e, fx) => {
+    const b = fx.m.birds[e.bird];
+    fx.p.stars(b.x, middle(b), "#f2c14e", 6);
+    over(fx, b, "Stung!", "#f2c14e", 14);
+  },
   letDrop: (e, fx) => over(fx, fx.m.birds[e.bird], "Dropped!", CREAM, 14),
   build: (e, fx) => {
     const up = fx.m.birds[fx.m.active];
