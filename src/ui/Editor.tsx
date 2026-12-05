@@ -223,7 +223,7 @@ export function Editor({ start, saved: list, onSave, onDelete, onPlay, onPuzzle,
       };
       const r = Math.max(8, W / 90);
       for (const x of pz.drums) mark(x, "#4f8fb0", "D", r * 0.85);
-      pz.dummies.forEach((x) => mark(x, "#d8b77a", "×", r));
+      pz.dummies.forEach((x) => mark(x, pz.foe ? "#3f6a8c" : "#d8b77a", pz.foe ? "!" : "×", r));
       mark(pz.at, "#f0c33c", "★", r * 1.1);
     }
 
@@ -478,7 +478,7 @@ export function Editor({ start, saved: list, onSave, onDelete, onPlay, onPuzzle,
         </div>
         {mode === "puzzle" ? (
           <div className="puzzle-panel">
-            <p className="fine">Tap the field to put things down: your bird (★), straw dummies (×, tap one again to take it away) and feed drums (D). The player has to put every dummy down, or in the water.</p>
+            <p className="fine">Tap the field to put things down: your bird (★), straw dummies (× or, for bullies, !; tap one again to take it away) and feed drums (D). The player has to put every dummy down, or in the water.</p>
             <div className="seg" role="group" aria-label="What to put down">
               {PLACES.map((p) => (
                 <button key={p.v} className={`chip ${place === p.v ? "on" : ""}`} aria-pressed={place === p.v} onClick={() => setPlace(p.v)}>{p.label}</button>
@@ -503,8 +503,12 @@ export function Editor({ start, saved: list, onSave, onDelete, onPlay, onPuzzle,
                 <span>Wind: {pz.wind === 0 ? "none" : `${Math.abs(Math.round(pz.wind * 10))} to the ${pz.wind < 0 ? "left" : "right"}`}</span>
                 <input type="range" min={-10} max={10} value={Math.round(pz.wind * 10)} onChange={(e) => setPz({ ...pz, wind: Number(e.target.value) / 10 })} />
               </label>
+              <div className="seg wide" role="group" aria-label="What the dummies do">
+                <button className={`chip ${!pz.foe ? "on" : ""}`} aria-pressed={!pz.foe} onClick={() => setPz({ ...pz, foe: undefined })}>Dummies stand still</button>
+                <button className={`chip ${pz.foe ? "on" : ""}`} aria-pressed={!!pz.foe} onClick={() => setPz({ ...pz, foe: "bully" })} title="Straw bullies walk at the bird on their turn and peck it. Too heavy to knock far, never dizzy; honey and frost still stop them.">Straw bullies fight back</button>
+              </div>
               <label>
-                <span>Dummy health: {pz.dummyHp}</span>
+                <span>{pz.foe ? "Bully" : "Dummy"} health: {pz.dummyHp}</span>
                 <input type="range" min={20} max={150} step={10} value={pz.dummyHp} onChange={(e) => setPz({ ...pz, dummyHp: Number(e.target.value) })} />
               </label>
               <label>

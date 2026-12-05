@@ -24,7 +24,7 @@ The birds and their art come from [Pecking Order](https://github.com/pinardy/pec
 |---|---|
 | ⚔️ Quick battle | You against the CPU, with your own rules and mutators |
 | 🏰 Campaign | Nine stages up the yard to Old Spur, then a second chapter beyond it |
-| 🧩 Challenges | Short puzzles, some against a straw bully that fights back, plus puzzles you build yourself |
+| 🧩 Challenges | Short puzzles, some against straw bullies that fight back, with a Show me when you are stuck, plus puzzles you build yourself |
 | 📅 Daily field | The same field for everyone, scored |
 | 🌊 Survival / 🛣️ Long road | Battle after battle, with wounds carrying over |
 | 👑 King of the hill | Hold the hilltop to score |

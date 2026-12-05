@@ -5,7 +5,7 @@ import { setTextScale } from "./render/text";
 import { setMuted, setSfxVolume, unlockAudio } from "./sounds";
 import { Battle } from "./ui/Battle";
 import { Campaign, Ending, StageBattle, playStage } from "./ui/Campaign";
-import { ChallengeBattle, Challenges, PuzzleBattle, playPuzzle } from "./ui/Challenges";
+import { ChallengeBattle, Challenges, PuzzleBattle, playPuzzle, showChallenge } from "./ui/Challenges";
 import { Daily, DailyBattle } from "./ui/Daily";
 import { Editor } from "./ui/Editor";
 import { Flock } from "./ui/Flock";
@@ -232,6 +232,7 @@ export default function App() {
         <Challenges
           records={records}
           onPlay={(id) => go({ at: "challenge", n: nextN(), id })}
+          onShowMe={(id) => showChallenge(shell, id, { at: "challenges" })}
           onPuzzle={(code) => playPuzzle(shell, code)}
           onMake={(code) => go({ at: "editor", start: null, puzzle: code ?? "" })}
           onForget={(code) => setRecords((r) => ({ ...r, puzzles: r.puzzles.filter((p) => p.code !== code) }))}
@@ -386,7 +387,7 @@ export default function App() {
           onBack={() => (screen.puzzle !== undefined ? go({ at: "challenges" }) : home())}
         />
       )}
-      {screen.at === "replay" && <ReplayViewer key={screen.n} data={screen.data} prefs={prefs} onPrefs={setPrefs} onExit={home} />}
+      {screen.at === "replay" && <ReplayViewer key={screen.n} data={screen.data} prefs={prefs} onPrefs={setPrefs} onExit={screen.back ? () => go(screen.back!) : home} />}
       {earned[0] && (
         <div className="toast medal-toast" role="status" key={earned[0].id}>
           <span className="medal" aria-hidden="true">★</span>

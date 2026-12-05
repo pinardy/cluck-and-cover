@@ -46,7 +46,8 @@ export type Screen =
   | { at: "practice-battle"; n: number; bird: string; mapId: string }
   | { at: "tourney" }
   | { at: "tourney-battle"; n: number; round: number; match: number; a: number; b: number; setup: MatchSetup }
-  | { at: "replay"; n: number; data: ReplayData };
+  /** `back`: where closing it goes, if not the title screen. */
+  | { at: "replay"; n: number; data: ReplayData; back?: Screen };
 
 type At<K extends Screen["at"]> = Extract<Screen, { at: K }>;
 

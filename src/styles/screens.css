@@ -538,6 +538,15 @@ button.rung.locked {
   padding: 0;
   list-style: none;
 }
+/* A card and, under it, any links (Show me, Remove): the card takes the height left over. */
+.trials > li {
+  display: flex;
+  flex-direction: column;
+}
+.trials > li > button.trial-card {
+  flex: 1;
+  height: auto;
+}
 button.trial-card {
   display: flex;
   align-items: flex-start;
@@ -1124,7 +1133,8 @@ button.feather-swatch small {
   flex-direction: column;
   gap: 0.6rem;
 }
-.editor-rows label.wide {
+.editor-rows label.wide,
+.editor-rows .seg.wide {
   grid-column: 1 / -1;
 }
 

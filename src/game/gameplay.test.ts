@@ -304,6 +304,50 @@ describe("new perks", () => {
   });
 });
 
+describe("the CPU and what is underfoot", () => {
+  const cpuTurn = (m: ReturnType<typeof calm>) => {
+    const cpu = new Cpu("hard", 3);
+    for (let i = 0; i < 4000 && !m.fired; i++) step(m, cpu.input(m));
+  };
+  const field = () => {
+    const m = calm("barnyard", {}, [["pip"], ["dot"]]);
+    const floor = flatten(m);
+    m.springs = [];
+    const me = m.birds[m.active];
+    me.x = 400;
+    foe(m).x = 1000;
+    return { m, floor, me };
+  };
+
+  it("walks out of a fire rather than throw from it", () => {
+    const { m, floor, me } = field();
+    m.fires = [{ x: 400, y: floor, turns: 3, owner: 1 }];
+    cpuTurn(m);
+    expect(Math.abs(me.x - 400)).toBeGreaterThan(24);
+  });
+
+  it("steps back from an edge over the water", () => {
+    const { m, me } = field();
+    fillRect(m.terrain, 0, 0, 384, m.waterY + 40, 0);
+    cpuTurn(m);
+    expect(me.x).toBeGreaterThan(420);
+    expect(me.alive).toBe(true);
+  });
+
+  it("does not walk onto a mine to get off honey", () => {
+    const { m, floor, me } = field();
+    me.x = 300;
+    foe(m).x = 1300;
+    // Off the honey to the right is where it would stop (about 385): right on the mine, but that it sees it.
+    fillRect(m.terrain, 260, floor, 340, floor + 10, HONEY);
+    m.mines = [{ x: 400, y: floor, vy: 0, arm: 0, trip: -1, owner: 1 }];
+    cpuTurn(m);
+    expect(m.mines).toHaveLength(1);
+    expect(m.mines[0].trip).toBe(-1);
+    expect(me.hp).toBe(me.maxHp);
+  });
+});
+
 describe("the beehive meadow", () => {
   it("has honey patches and beehives, wherever it is built", () => {
     for (const seed of [1, 2, 3, 4, 5]) {

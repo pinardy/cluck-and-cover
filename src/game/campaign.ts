@@ -114,12 +114,12 @@ export const FARM_STAGES: readonly Stage[] = [
     intro: "There is a flag on the ridge. Stand there alone at the end of a turn and it counts. Four counts wins it. The fog is in: you will not see them coming until they are close.",
   },
   {
-    id: "farm-rolling", name: "Rolling hay", mapId: "haystacks", foes: ["henrietta", "pip", "goldie", "pepper"], skill: "hard", par: 26,
+    id: "farm-rolling", name: "Rolling hay", mapId: "haystacks", foes: ["henrietta", "pip", "goldie", "pepper"], skill: "hard", par: 34,
     rules: { windScale: 1.2, corn: true },
     intro: "Bales on the slopes and corn to spend. Every hit earns some. Knock a bale loose and watch it go.",
   },
   {
-    id: "farm-steel", name: "Ricochet", mapId: "silo", foes: ["rusty", "tom", "dot", "ziggy"], skill: "hard", par: 28,
+    id: "farm-steel", name: "Ricochet", mapId: "silo", foes: ["rusty", "tom", "dot", "ziggy"], skill: "hard", par: 32,
     rules: { events: true },
     intro: "The silo again, with the farm doing as it likes: gusts, foxes, lightning. Bank a shot off the steel if you have the nerve.",
   },

@@ -1,6 +1,6 @@
 import { nextRandom } from "./rng";
 import { bodyOf } from "./roster";
-import { COMBO_BONUS, CORN_PRICE, DRUM_H, allies, building, signatureOf, superOf, underfoot, visibleTo } from "./core";
+import { BURN, COMBO_BONUS, CORN_PRICE, DRUM_H, MINE_REACH, allies, building, signatureOf, superOf, underfoot, visibleTo } from "./core";
 import { DECOY_H, DECOY_R, SWARM_STING, swarmTarget } from "./farmyard";
 import { peckTarget, stepAlong, twineHook } from "./moves";
 import { advanceShot, swappable, trialShot, type Impact } from "./shots";
@@ -235,6 +235,18 @@ const TRIALS_PER_TICK = 110;
 /** However short of time, it flies at least this many a tick, so its thinking always gets somewhere. */
 const TRIALS_AT_LEAST = 6;
 
+/** The grid of throws the CPU looks over: aims from -0.3 up, powers from 0.15 to full, 0.05 apart. */
+const AIMS = Math.floor((AIM_MAX + 0.3) / 0.05) + 1;
+const POWERS = 18;
+const gridAim = (k: number) => -0.3 + k * 0.05;
+const gridPower = (j: number) => 0.15 + j * 0.05;
+/** Every other place along the grid, and the last one. */
+const coarse = (n: number) => [...Array.from({ length: Math.ceil(n / 2) }, (_, i) => i * 2), ...(n % 2 === 0 ? [n - 1] : [])];
+/** How many of the first look's best get the whole grid round them. */
+const KEEP = 4;
+/** A best shot below this after the first look, and the CPU looks over the rest of the grid too. */
+const ENOUGH = 15;
+
 /** The best shot from where the bird stands. Works on a copy of the bird, and pauses after every trial. */
 function* bestShot(m: Match, bird: Chicken): Generator<void, Plan> {
   const me: Chicken = { ...bird };
@@ -252,15 +264,25 @@ function* bestShot(m: Match, bird: Chicken): Generator<void, Plan> {
     // Signature shots are few: only worth it when they clearly beat an egg.
     const score = worth(m, me, w, land(m, me, weapon, power, spin, fuse)) - (weapon === 1 ? mind.sig : 0) - (spin ? 0.5 : 0);
     if (score > best.score) best = { facing, aim, power, weapon, score, spin, fuse: fuse || undefined };
+    return score;
   };
   for (const weapon of weapons) {
     for (const facing of sides) {
-      for (let aim = -0.3; aim <= AIM_MAX; aim += 0.05) {
-        for (let power = 0.15; power <= 1.001; power += 0.05) {
-          consider(facing, aim, power, weapon);
-          yield;
-        }
-      }
+      // A first look at every other aim and power (and the ends), then the whole grid round the
+      // few best spots it found. Near misses score too, so the best of them lie near the best shots.
+      const tried = new Set<number>();
+      const found: { k: number; j: number; score: number }[] = [];
+      const at = function* (k: number, j: number) {
+        if (k < 0 || j < 0 || k >= AIMS || j >= POWERS || tried.has(k * 64 + j)) return;
+        tried.add(k * 64 + j);
+        found.push({ k, j, score: consider(facing, gridAim(k), gridPower(j), weapon) });
+        yield;
+      };
+      for (const k of coarse(AIMS)) for (const j of coarse(POWERS)) yield* at(k, j);
+      const tops = found.sort((a, b) => b.score - a.score).slice(0, KEEP);
+      for (const t of tops) for (let dk = -1; dk <= 1; dk++) for (let dj = -1; dj <= 1; dj++) yield* at(t.k + dk, t.j + dj);
+      // Nothing much found: the good shots may be narrow ones (off steel, down a tunnel), so look at the rest too.
+      if (best.score < ENOUGH) for (let k = 0; k < AIMS; k++) for (let j = 0; j < POWERS; j++) yield* at(k, j);
     }
   }
   // A crop duster to call in: try it over each of the other side.
@@ -390,13 +412,26 @@ function safeAhead(m: Match, b: Chicken, dir: 1 | -1): boolean {
   return true;
 }
 
+/** How close to the drink a bird can stand before a shove could put it in. */
+const EDGE = 24;
+
 /**
  * What standing here costs a bird by its next turn, as a (negative) score: honey underfoot means only
- * hopping and heavy going; being the nearest bird to a standing beehive means the bees, if the other
- * side lets them out.
+ * hopping and heavy going; a fire burns at every turn's end; the water's edge is one shove from the
+ * drink; being the nearest bird to a standing beehive means the bees, if the other side lets them out.
  */
 function risk(m: Match, b: Chicken): number {
   let r = underfoot(m, b) === HONEY ? -10 : 0;
+  // Fire: it burns whoever stands in it at the end of each turn, a round of them before it is our turn again.
+  if (!b.def.fireproof && b.soaked <= 0 && m.fires.some((f) => Math.abs(b.x - f.x) < 26 && Math.abs(b.y - f.y) < 16)) r -= BURN * 2;
+  // A drop into the water either side, close by.
+  for (const dir of [1, -1]) {
+    const y = groundBelow(m.terrain, b.x + dir * EDGE, b.y - 44, b.y + 60);
+    if (y < 0 || y > m.waterY - 14) {
+      r -= 8;
+      break;
+    }
+  }
   for (const d of m.drums) {
     if (!d.hive || d.fuse >= 0) continue;
     const hy = d.y - DRUM_H / 2;
@@ -406,6 +441,13 @@ function risk(m: Match, b: Chicken): number {
     if (nearest) r -= SWARM_STING;
   }
   return r;
+}
+
+/** Would a step or two more this way trip a mine? A walk stops short of one. */
+function mineAhead(m: Match, b: Chicken, dir: 1 | -1): boolean {
+  const x = b.x + dir * 6;
+  const y = b.y - bodyOf(b).centre;
+  return m.mines.some((k) => k.trip < 0 && Math.hypot(k.x - x, k.y - y) < MINE_REACH + b.def.radius * 0.5 + 2);
 }
 
 /** Highest a hop can get a bird up a ledge. */
@@ -418,7 +460,7 @@ const HOP = 40;
 function ghostWalk(m: Match, ghost: Chicken, dir: 1 | -1, limit: number, stopAt?: number): number {
   let walked = 0;
   let hops = 0;
-  while (walked + hops * 22 < limit && ghost.grounded && safeAhead(m, ghost, dir)) {
+  while (walked + hops * 22 < limit && ghost.grounded && safeAhead(m, ghost, dir) && !mineAhead(m, ghost, dir)) {
     if (stopAt !== undefined && Math.abs(ghost.x - stopAt) < 6) break;
     // Honey takes three times the legs.
     const cost = underfoot(m, ghost) === HONEY ? 3 : 1;
@@ -741,7 +783,7 @@ export class Cpu {
       const worthIt = there.score + risk(m, ghost);
       if (worthIt > pick.score + 6) {
         pick.score = worthIt;
-        pick.move = { dir: d, far };
+        pick.move = { dir: d, far, to: ghost.x };
       }
     }
   }
@@ -948,7 +990,7 @@ export class Cpu {
       return NO_INPUT;
     }
     const there = this.walkTo !== undefined && Math.abs(me.x - this.walkTo) < 5;
-    if (!there && this.walkLeft-- > 0 && m.stamina > 1 && safeAhead(m, me, this.walkDir)) {
+    if (!there && this.walkLeft-- > 0 && m.stamina > 1 && safeAhead(m, me, this.walkDir) && !mineAhead(m, me, this.walkDir)) {
       // Not getting anywhere: something is in the way, so hop.
       this.stuck = Math.abs(me.x - this.lastX) < 0.2 ? this.stuck + 1 : 0;
       this.lastX = me.x;

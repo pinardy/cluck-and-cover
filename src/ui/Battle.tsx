@@ -71,6 +71,8 @@ interface Props {
   onReplay?(): void;
   /** From the end of the tutorial, or a campaign win: on to what comes next. */
   onPlay?(): void;
+  /** A challenge: watch its way through. */
+  onShowMe?(): void;
   onNewBattle?(): void;
   onExit?(): void;
   /** Called once, when the battle is over, with what happened in it. */
@@ -90,7 +92,7 @@ interface Props {
 
 export function Battle({
   setup, players, names, replay, net, skill, level, demo = false, tutorial = false, lessons = "basic", resume, onSave, ghost, prefs, onPrefs, mode, challenge, stage,
-  onRematch, onReplay, onPlay, onNewBattle, onExit, onReport, resultNote, resultPrimary, resultBrag, plainResult, timeline, badge,
+  onRematch, onReplay, onPlay, onShowMe, onNewBattle, onExit, onReport, resultNote, resultPrimary, resultBrag, plainResult, timeline, badge,
 }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const topRef = useRef<HTMLDivElement>(null);
@@ -476,6 +478,7 @@ export function Battle({
             <div className="actions">
               {trial.end === "won" && onPlay ? <button onClick={onPlay}>Next challenge</button> : <button onClick={onRematch}>Try again</button>}
               {trial.end === "won" && <button className="ghost" onClick={onRematch}>Again</button>}
+              {trial.end === "lost" && onShowMe && <button className="ghost" onClick={onShowMe}>Show me</button>}
               {onExit && <button className="ghost" onClick={onExit}>Challenges</button>}
             </div>
           )}

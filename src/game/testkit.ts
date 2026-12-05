@@ -73,19 +73,33 @@ export function playOut(mapId: string, seed: number, maxTicks = 60 * 60 * 12): M
   return m;
 }
 
-/** Chapter two's stages from `from` up to `to` (or the end): each builds, and a CPU on each side plays it to the end. */
+/**
+ * Chapter two's stages from `from` up to `to` (or the end): each builds, plays to the end, and its par
+ * can be met. A hard CPU on the player's side has two goes at winning within par: if it cannot, few
+ * people will, and the stage's third star is out of reach.
+ */
 export function stageBattles(from: number, to?: number) {
   for (const stage of FARM_STAGES.slice(from, to)) {
-    it(`${stage.id} builds, and a CPU on each side plays it to the end`, () => {
-      const setup = stageSetup(stage, ["pip", "rusty", "dot"], 5);
-      const m = createMatch(setup);
-      if (stage.partners) expect(m.side).toEqual([0, 0, 1]);
-      const cpus = setup.teams.map((_, t) => new Cpu("medium", t + 1));
-      for (let i = 0; i < 60 * 60 * 30 && m.phase !== "over"; i++) step(m, cpus[m.birds[m.active].team].input(m));
-      expect(m.phase, stage.id).toBe("over");
-    }, 60_000);
+    it(`${stage.id} builds, and a hard CPU on the player's side wins it within par (${stage.par} turns)`, () => {
+      const tries: string[] = [];
+      for (const seed of [1, 2]) {
+        const setup = stageSetup(stage, ["pip", "rusty", "dot"], 5);
+        const m = createMatch(setup);
+        if (stage.partners) expect(m.side).toEqual([0, 0, 1]);
+        const cpus = setup.teams.map((_, t) => (t === 0 ? new Cpu("hard", seed * 7) : new Cpu(stage.skill, seed * 11 + t)));
+        for (let i = 0; i < 60 * 60 * 30 && m.phase !== "over"; i++) step(m, cpus[m.birds[m.active].team].input(m));
+        expect(m.phase, stage.id).toBe("over");
+        const won = m.winner !== null && m.side[m.winner] === 0;
+        if (won && m.turnNo <= stage.par) return;
+        tries.push(won ? `won in ${m.turnNo} turns` : `lost in ${m.turnNo} turns`);
+      }
+      expect.fail(`${stage.id}: par ${stage.par}, but ${tries.join(", then ")}`);
+    }, 120_000);
   }
 }
+
+/** The challenges whose searches take longest, proved in a file of their own so the CI shards come out even. */
+export const LONG_SEARCHES = ["musical-chairs", "minefield", "pincer"];
 
 /** Searches each challenge picked for a way through, so none of them is a trick; and one about the bird's own shot has none without it. */
 export function challengeProofs(picked: (c: Challenge) => boolean) {

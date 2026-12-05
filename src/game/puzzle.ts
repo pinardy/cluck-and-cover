@@ -23,6 +23,8 @@ export interface Puzzle {
   dummies: number[];
   dummyHp: number;
   drums: number[];
+  /** Straw bullies that come and peck, rather than dummies that stand there. Left out of the code when not. */
+  foe?: "bully";
 }
 
 const PREFIX = "P1.";
@@ -39,7 +41,7 @@ const fromB64 = (b64: string) => {
 };
 
 export function encodePuzzle(p: Puzzle): string {
-  const short = { n: p.name, r: p.brief, f: p.field, b: p.bird, a: p.ammo, t: p.throws, w: p.wind, at: p.at, d: p.dummies, h: p.dummyHp, dr: p.drums };
+  const short = { n: p.name, r: p.brief, f: p.field, b: p.bird, a: p.ammo, t: p.throws, w: p.wind, at: p.at, d: p.dummies, h: p.dummyHp, dr: p.drums, ...(p.foe ? { fo: p.foe } : {}) };
   return PREFIX + toB64(JSON.stringify(short));
 }
 
@@ -54,6 +56,7 @@ export function decodePuzzle(code: string): Puzzle {
     at: clampInt(o.at, 0, 1400), dummies: (Array.isArray(o.d) ? o.d : []).slice(0, 6).map((x: unknown) => clampInt(x, 0, 1400)),
     dummyHp: clampInt(o.h, 10, 300), drums: (Array.isArray(o.dr) ? o.dr : []).slice(0, 6).map((x: unknown) => clampInt(x, 0, 1400)),
   };
+  if (o.fo === "bully") p.foe = "bully";
   if (!isFieldCode(p.field)) throw new Error("puzzle without a field");
   decodeField(p.field);
   if (!p.dummies.length) throw new Error("puzzle without dummies");
@@ -70,9 +73,9 @@ export function puzzleChallenge(p: Puzzle, code: string): Challenge {
   return {
     id: `puzzle-${hash(code)}`,
     name: p.name,
-    brief: p.brief || `Put ${p.dummies.length === 1 ? "the dummy" : `all ${p.dummies.length} dummies`} down or in the water. ${p.throws} throw${p.throws === 1 ? "" : "s"}.`,
+    brief: p.brief || `Put ${p.dummies.length === 1 ? `the ${p.foe ? "bully" : "dummy"}` : `all ${p.dummies.length} ${p.foe ? "bullies" : "dummies"}`} down or in the water${p.foe ? " before they peck you off" : ""}. ${p.throws} throw${p.throws === 1 ? "" : "s"}.`,
     hint: `${chickenById(p.bird).name}'s shots, ${p.throws} throw${p.throws === 1 ? "" : "s"}, and the wind does not change. Try a different angle, or a different shot.`,
-    bird: p.bird, ammo: p.ammo, throws: p.throws, wind: p.wind, at: p.at, dummies: p.dummies, dummyHp: p.dummyHp, drums: p.drums,
+    bird: p.bird, ammo: p.ammo, throws: p.throws, wind: p.wind, at: p.at, dummies: p.dummies, dummyHp: p.dummyHp, drums: p.drums, foe: p.foe,
     map: fieldMap(decodeField(p.field)),
   };
 }
