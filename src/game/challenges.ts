@@ -3,6 +3,8 @@ import { DEFAULT_RULES, type Setup } from "./state";
 import { AIR, HARD, SOIL, carve, fillBelow, fillRect } from "./terrain";
 import type { ItemId } from "./types";
 
+export type Way = [facing: 1 | -1, aim: number, hold: number, weapon: 0 | 1][];
+
 // Challenges: short puzzles on small fields of their own. One bird, a few throws, and some
 // straw dummies to put down or in the water. Each one is proved solvable by a search in the
 // tests (see solve.ts), so none of them is a trick.
@@ -35,6 +37,8 @@ export interface Challenge {
   onlyAlt?: boolean;
   /** What the dummies are: straw dummies that stand there, or straw bullies that come and peck. */
   foe?: "dummy" | "bully";
+  /** A way through, for "Show me": each throw's facing, aim, ticks held and shot (0 egg, 1 signature). Found by the solver; the tests play it. */
+  way?: Way;
   map: MapDef;
 }
 
@@ -56,6 +60,7 @@ const flat = (y: number) => (x: number) => {
 export const CHALLENGES: readonly Challenge[] = [
   {
     id: "over-the-wall", name: "Over the wall",
+    way: [[1, 1.12, 78, 0], [1, 1.06, 74, 0]],
     brief: "Put the dummy behind the wall down with plain eggs. Two throws.",
     hint: "Aim high, around 60°, and use the mark on the power bar to adjust the second throw.",
     bird: "henrietta", ammo: 0, throws: 2, wind: 0, at: 300, dummies: [920], dummyHp: 50,
@@ -66,6 +71,7 @@ export const CHALLENGES: readonly Challenge[] = [
   },
   {
     id: "into-the-wind", name: "Into the wind",
+    way: [[1, 0.84, 96, 0], [1, 0.7, 96, 0]],
     brief: "The dummy is up the hill, and the wind is against you. Three eggs.",
     hint: "The wind pushes the egg back the whole way, so aim higher than you think and throw hard.",
     bird: "henrietta", ammo: 0, throws: 3, wind: -0.5, at: 260, dummies: [1060], dummyHp: 50,
@@ -75,6 +81,7 @@ export const CHALLENGES: readonly Challenge[] = [
   },
   {
     id: "round-the-bend", name: "Round the bend",
+    way: [[1, 0.92, 74, 1]],
     brief: "The dummy is tucked under a roof where no egg can drop on it. One throw.",
     hint: "Goldie’s golden egg bounces and rolls. Land it short of the roof and let it roll in.",
     bird: "goldie", ammo: 1, throws: 1, wind: 0, at: 280, dummies: [1000], dummyHp: 50,
@@ -86,6 +93,7 @@ export const CHALLENGES: readonly Challenge[] = [
   },
   {
     id: "through-the-floor", name: "Through the floor",
+    way: [[1, 0.14, 94, 1]],
     brief: "The dummy is shut in a room underground. One throw.",
     hint: "Ziggy’s quill burrows a long way through ground before it goes off. Land it just short of the room.",
     bird: "ziggy", ammo: 1, throws: 1, wind: 0, at: 300, dummies: [950], dummyHp: 40,
@@ -97,6 +105,7 @@ export const CHALLENGES: readonly Challenge[] = [
   },
   {
     id: "spice-rack", name: "Spice rack",
+    way: [[1, 0.64, 96, 1]],
     brief: "Three dummies on a shelf. One chilli.",
     hint: "The chilli bursts into seeds that scatter both ways. Land it in the middle of them.",
     bird: "pepper", ammo: 1, throws: 1, wind: 0, at: 300, dummies: [880, 940, 1000], dummyHp: 24,
@@ -108,6 +117,7 @@ export const CHALLENGES: readonly Challenge[] = [
   },
   {
     id: "splash", name: "Splash",
+    way: [[1, 0.12, 94, 0], [1, 0, 44, 1], [1, 0.18, 94, 0]],
     brief: "Three dummies on the jetty. Knock them all in. Three throws.",
     hint: "Rusty’s crow flies dead straight and shoves hard. Aim it low along the jetty.",
     bird: "rusty", ammo: 3, throws: 3, wind: 0, at: 300, dummies: [740, 800, 880], dummyHp: 50,
@@ -118,6 +128,7 @@ export const CHALLENGES: readonly Challenge[] = [
   },
   {
     id: "domino", name: "Domino",
+    way: [[1, 0.24, 96, 0]],
     brief: "Two dummies, a feed drum, and a long drop. One egg.",
     hint: "Hit the drum, not the dummies.",
     bird: "henrietta", ammo: 0, throws: 1, wind: 0, at: 300, dummies: [872, 952], dummyHp: 40, drums: [912],
@@ -131,6 +142,7 @@ export const CHALLENGES: readonly Challenge[] = [
   },
   {
     id: "trade-places", name: "Trade places",
+    way: [[1, 1, 60, 1], [-1, 1.18, 80, 0]],
     brief: "The dummy is down a pit, where nothing can knock it out. Get it in the water. One Switcheroo, then one egg.",
     hint: "Scramble’s Switcheroo swaps her with the bird nearest where it lands. Swap the dummy out onto the jetty, then knock it off.",
     bird: "scramble", ammo: 1, throws: 2, wind: 0, at: 322, needsShot: true, dummies: [800], dummyHp: 120,
@@ -144,6 +156,7 @@ export const CHALLENGES: readonly Challenge[] = [
   },
   {
     id: "pop-over", name: "Pop over",
+    way: [[1, 1.06, 96, 1], [-1, 0.38, 30, 0]],
     brief: "The dummy is hard up against the far side of the barn, where no egg can drop on it from here. One Switcheroo, then one egg.",
     hint: "With nobody near where it lands, a Switcheroo takes Scramble there herself. Land it well past the barn, then throw back at the dummy.",
     bird: "scramble", ammo: 1, throws: 2, wind: 0, at: 260, needsShot: true, dummies: [1010], dummyHp: 30,
@@ -154,6 +167,7 @@ export const CHALLENGES: readonly Challenge[] = [
   },
   {
     id: "stand-off", name: "Stand-off",
+    way: [[1, 0.04, 84, 1], [1, -0.2, 68, 0]],
     brief: "A straw bully is coming to peck Clover off the cliff. Stop it before it gets there. Two throws.",
     hint: "Clover’s honey pot sticks a bird’s feet: on its next turn it only gets half as far. Splat the bully first, then finish it.",
     bird: "clover", ammo: 1, throws: 2, wind: 0, at: 300, dummies: [460], dummyHp: 50, foe: "bully", needsShot: true,
@@ -163,6 +177,7 @@ export const CHALLENGES: readonly Challenge[] = [
   },
   {
     id: "cold-feet", name: "Cold feet",
+    way: [[1, -0.2, 90, 1], [1, -0.4, 52, 0]],
     brief: "The bully is almost on top of Clover. Honey will not hold it back from here. Two throws.",
     hint: "A cold snap freezes a bird solid: on its next turn it cannot take a single step. It is Clover’s second shot.",
     bird: "clover", perks: ["alt"], ammo: 1, throws: 2, wind: 0, at: 300, dummies: [362], dummyHp: 50, foe: "bully", needsShot: true, onlyAlt: true,
@@ -172,6 +187,7 @@ export const CHALLENGES: readonly Challenge[] = [
   },
   {
     id: "musical-chairs", name: "Musical chairs",
+    way: [[-1, 0.04, 92, 0], [1, -0.4, 6, 1], [-1, 1.2, 28, 0]],
     brief: "One dummy out on the jetty, one down a hole right beside Scramble. Both in the water. Three throws, one of them a Mix-up.",
     hint: "A Mix-up swaps the two birds nearest where it lands, Scramble too if she is one of them. Get the one in the hole up to the cliff edge.",
     bird: "scramble", perks: ["alt"], ammo: 1, throws: 3, wind: 0, at: 670, dummies: [300, 768], dummyHp: 120, needsShot: true,

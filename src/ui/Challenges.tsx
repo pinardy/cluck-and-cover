@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { CHALLENGES, WEAPONS, challengeById, challengeSetup, chickenById, decodePuzzle, puzzleChallenge, puzzleSetup, withPerks } from "../game";
+import { CHALLENGES, WEAPONS, challengeById, challengeSetup, chickenById, decodePuzzle, puzzleChallenge, puzzleSetup, showMe, withPerks } from "../game";
 import { Battle } from "./Battle";
 import { FieldThumb } from "./FieldThumb";
 import { MapThumb } from "./MapThumb";
 import { Portrait } from "./Portrait";
 import type { Records } from "./records";
-import { nextN, type Route, type Shell } from "./shell";
+import { nextN, type Route, type Screen, type Shell } from "./shell";
 import { ShotIcon } from "./ShotIcon";
 
 // The challenges, as a list: what each asks, with which bird, and whether it has been done.
@@ -13,6 +13,8 @@ import { ShotIcon } from "./ShotIcon";
 interface Props {
   records: Records;
   onPlay(id: string): void;
+  /** Watch a challenge's way through. */
+  onShowMe(id: string): void;
   /** Play a puzzle from its code. */
   onPuzzle(code: string): void;
   /** Make a puzzle in the editor, or change one. */
@@ -21,7 +23,7 @@ interface Props {
   onBack(): void;
 }
 
-export function Challenges({ records, onPlay, onPuzzle, onMake, onForget, onBack }: Props) {
+export function Challenges({ records, onPlay, onShowMe, onPuzzle, onMake, onForget, onBack }: Props) {
   const [paste, setPaste] = useState("");
   const [error, setError] = useState("");
   const tryCode = () => {
@@ -68,6 +70,11 @@ export function Challenges({ records, onPlay, onPuzzle, onMake, onForget, onBack
                     </span>
                   </span>
                 </button>
+                {c.way && (
+                  <span className="trial-actions">
+                    <button className="link" onClick={() => onShowMe(c.id)} title="Watch a way through. It gives the answer away.">Show me</button>
+                  </span>
+                )}
               </li>
             );
           })}
@@ -139,11 +146,18 @@ export function ChallengeBattle({ shell, screen }: Route<"challenge">) {
       mode="challenge"
       challenge={c}
       onReport={shell.report}
+      onShowMe={c.way ? () => showChallenge(shell, c.id, { at: "challenge", n: nextN(), id: c.id }) : undefined}
       onRematch={() => shell.go({ at: "challenge", n: nextN(), id: c.id })}
       onPlay={next ? () => shell.go({ at: "challenge", n: nextN(), id: next.id }) : undefined}
       onExit={() => shell.go({ at: "challenges" })}
     />
   );
+}
+
+/** Shows a challenge's way through as a replay; closing it goes `back`. */
+export function showChallenge(shell: Shell, id: string, back: Screen) {
+  const data = showMe(challengeById(id)!);
+  if (data) shell.go({ at: "replay", n: nextN(), data, back });
 }
 
 /** Plays a puzzle from its code, and keeps it on the challenges list. */

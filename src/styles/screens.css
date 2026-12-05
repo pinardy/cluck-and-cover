@@ -538,7 +538,12 @@ button.rung.locked {
   padding: 0;
   list-style: none;
 }
-button.trial-card {
+/* A card and, under it, any links (Show me, Remove): the card takes the height left over. */
+.trials > li {
+  display: flex;
+  flex-direction: column;
+}
+.trials > li > button.trial-card {
   flex: 1;
   height: auto;
 }
