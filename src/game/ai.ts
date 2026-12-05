@@ -235,6 +235,18 @@ const TRIALS_PER_TICK = 110;
 /** However short of time, it flies at least this many a tick, so its thinking always gets somewhere. */
 const TRIALS_AT_LEAST = 6;
 
+/** The grid of throws the CPU looks over: aims from -0.3 up, powers from 0.15 to full, 0.05 apart. */
+const AIMS = Math.floor((AIM_MAX + 0.3) / 0.05) + 1;
+const POWERS = 18;
+const gridAim = (k: number) => -0.3 + k * 0.05;
+const gridPower = (j: number) => 0.15 + j * 0.05;
+/** Every other place along the grid, and the last one. */
+const coarse = (n: number) => [...Array.from({ length: Math.ceil(n / 2) }, (_, i) => i * 2), ...(n % 2 === 0 ? [n - 1] : [])];
+/** How many of the first look's best get the whole grid round them. */
+const KEEP = 4;
+/** A best shot below this after the first look, and the CPU looks over the rest of the grid too. */
+const ENOUGH = 15;
+
 /** The best shot from where the bird stands. Works on a copy of the bird, and pauses after every trial. */
 function* bestShot(m: Match, bird: Chicken): Generator<void, Plan> {
   const me: Chicken = { ...bird };
@@ -252,15 +264,25 @@ function* bestShot(m: Match, bird: Chicken): Generator<void, Plan> {
     // Signature shots are few: only worth it when they clearly beat an egg.
     const score = worth(m, me, w, land(m, me, weapon, power, spin, fuse)) - (weapon === 1 ? mind.sig : 0) - (spin ? 0.5 : 0);
     if (score > best.score) best = { facing, aim, power, weapon, score, spin, fuse: fuse || undefined };
+    return score;
   };
   for (const weapon of weapons) {
     for (const facing of sides) {
-      for (let aim = -0.3; aim <= AIM_MAX; aim += 0.05) {
-        for (let power = 0.15; power <= 1.001; power += 0.05) {
-          consider(facing, aim, power, weapon);
-          yield;
-        }
-      }
+      // A first look at every other aim and power (and the ends), then the whole grid round the
+      // few best spots it found. Near misses score too, so the best of them lie near the best shots.
+      const tried = new Set<number>();
+      const found: { k: number; j: number; score: number }[] = [];
+      const at = function* (k: number, j: number) {
+        if (k < 0 || j < 0 || k >= AIMS || j >= POWERS || tried.has(k * 64 + j)) return;
+        tried.add(k * 64 + j);
+        found.push({ k, j, score: consider(facing, gridAim(k), gridPower(j), weapon) });
+        yield;
+      };
+      for (const k of coarse(AIMS)) for (const j of coarse(POWERS)) yield* at(k, j);
+      const tops = found.sort((a, b) => b.score - a.score).slice(0, KEEP);
+      for (const t of tops) for (let dk = -1; dk <= 1; dk++) for (let dj = -1; dj <= 1; dj++) yield* at(t.k + dk, t.j + dj);
+      // Nothing much found: the good shots may be narrow ones (off steel, down a tunnel), so look at the rest too.
+      if (best.score < ENOUGH) for (let k = 0; k < AIMS; k++) for (let j = 0; j < POWERS; j++) yield* at(k, j);
     }
   }
   // A crop duster to call in: try it over each of the other side.
