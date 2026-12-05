@@ -18,6 +18,19 @@ describe("puzzles", () => {
     step(m, NO_INPUT);
   });
 
+  it("can have straw bullies that fight back, and a code from before them still reads the same", () => {
+    const field = encodeField(blankField("barnyard"));
+    const p = { name: "Hold them off", brief: "", field, bird: "clover", ammo: 1, throws: 2, wind: 0, at: 300, dummies: [520], dummyHp: 50, drums: [], foe: "bully" as const };
+    const code = encodePuzzle(p);
+    expect(decodePuzzle(code)).toEqual(p);
+    const c = puzzleChallenge(p, code);
+    expect(c.brief).toContain("bully");
+    const m = createMatch(puzzleSetup(c, p));
+    expect(m.birds.filter((b) => b.team === 1).map((b) => b.def.script)).toEqual(["bully"]);
+    const { foe: _foe, ...plain } = p;
+    expect(decodePuzzle(encodePuzzle(plain)).foe).toBeUndefined();
+  });
+
   it("refuses things that are not puzzle codes", () => {
     expect(() => decodePuzzle("hello")).toThrow();
     expect(() => decodePuzzle("P1.notbase64!!")).toThrow();

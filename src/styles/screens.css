@@ -539,6 +539,10 @@ button.rung.locked {
   list-style: none;
 }
 button.trial-card {
+  flex: 1;
+  height: auto;
+}
+button.trial-card {
   display: flex;
   align-items: flex-start;
   gap: 0.7rem;
@@ -1124,7 +1128,8 @@ button.feather-swatch small {
   flex-direction: column;
   gap: 0.6rem;
 }
-.editor-rows label.wide {
+.editor-rows label.wide,
+.editor-rows .seg.wide {
   grid-column: 1 / -1;
 }
 
