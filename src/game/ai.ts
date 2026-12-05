@@ -1,6 +1,6 @@
 import { nextRandom } from "./rng";
 import { bodyOf } from "./roster";
-import { COMBO_BONUS, CORN_PRICE, DRUM_H, allies, building, signatureOf, superOf, underfoot, visibleTo } from "./core";
+import { BURN, COMBO_BONUS, CORN_PRICE, DRUM_H, MINE_REACH, allies, building, signatureOf, superOf, underfoot, visibleTo } from "./core";
 import { DECOY_H, DECOY_R, SWARM_STING, swarmTarget } from "./farmyard";
 import { peckTarget, stepAlong, twineHook } from "./moves";
 import { advanceShot, swappable, trialShot, type Impact } from "./shots";
@@ -390,13 +390,26 @@ function safeAhead(m: Match, b: Chicken, dir: 1 | -1): boolean {
   return true;
 }
 
+/** How close to the drink a bird can stand before a shove could put it in. */
+const EDGE = 24;
+
 /**
  * What standing here costs a bird by its next turn, as a (negative) score: honey underfoot means only
- * hopping and heavy going; being the nearest bird to a standing beehive means the bees, if the other
- * side lets them out.
+ * hopping and heavy going; a fire burns at every turn's end; the water's edge is one shove from the
+ * drink; being the nearest bird to a standing beehive means the bees, if the other side lets them out.
  */
 function risk(m: Match, b: Chicken): number {
   let r = underfoot(m, b) === HONEY ? -10 : 0;
+  // Fire: it burns whoever stands in it at the end of each turn, a round of them before it is our turn again.
+  if (!b.def.fireproof && b.soaked <= 0 && m.fires.some((f) => Math.abs(b.x - f.x) < 26 && Math.abs(b.y - f.y) < 16)) r -= BURN * 2;
+  // A drop into the water either side, close by.
+  for (const dir of [1, -1]) {
+    const y = groundBelow(m.terrain, b.x + dir * EDGE, b.y - 44, b.y + 60);
+    if (y < 0 || y > m.waterY - 14) {
+      r -= 8;
+      break;
+    }
+  }
   for (const d of m.drums) {
     if (!d.hive || d.fuse >= 0) continue;
     const hy = d.y - DRUM_H / 2;
@@ -406,6 +419,13 @@ function risk(m: Match, b: Chicken): number {
     if (nearest) r -= SWARM_STING;
   }
   return r;
+}
+
+/** Would a step or two more this way trip a mine? A walk stops short of one. */
+function mineAhead(m: Match, b: Chicken, dir: 1 | -1): boolean {
+  const x = b.x + dir * 6;
+  const y = b.y - bodyOf(b).centre;
+  return m.mines.some((k) => k.trip < 0 && Math.hypot(k.x - x, k.y - y) < MINE_REACH + b.def.radius * 0.5 + 2);
 }
 
 /** Highest a hop can get a bird up a ledge. */
@@ -418,7 +438,7 @@ const HOP = 40;
 function ghostWalk(m: Match, ghost: Chicken, dir: 1 | -1, limit: number, stopAt?: number): number {
   let walked = 0;
   let hops = 0;
-  while (walked + hops * 22 < limit && ghost.grounded && safeAhead(m, ghost, dir)) {
+  while (walked + hops * 22 < limit && ghost.grounded && safeAhead(m, ghost, dir) && !mineAhead(m, ghost, dir)) {
     if (stopAt !== undefined && Math.abs(ghost.x - stopAt) < 6) break;
     // Honey takes three times the legs.
     const cost = underfoot(m, ghost) === HONEY ? 3 : 1;
@@ -741,7 +761,7 @@ export class Cpu {
       const worthIt = there.score + risk(m, ghost);
       if (worthIt > pick.score + 6) {
         pick.score = worthIt;
-        pick.move = { dir: d, far };
+        pick.move = { dir: d, far, to: ghost.x };
       }
     }
   }
@@ -948,7 +968,7 @@ export class Cpu {
       return NO_INPUT;
     }
     const there = this.walkTo !== undefined && Math.abs(me.x - this.walkTo) < 5;
-    if (!there && this.walkLeft-- > 0 && m.stamina > 1 && safeAhead(m, me, this.walkDir)) {
+    if (!there && this.walkLeft-- > 0 && m.stamina > 1 && safeAhead(m, me, this.walkDir) && !mineAhead(m, me, this.walkDir)) {
       // Not getting anywhere: something is in the way, so hop.
       this.stuck = Math.abs(me.x - this.lastX) < 0.2 ? this.stuck + 1 : 0;
       this.lastX = me.x;
