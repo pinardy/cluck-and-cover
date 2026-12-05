@@ -198,6 +198,26 @@ export const CHALLENGES: readonly Challenge[] = [
       fillRect(t, 748, 600, 788, 660, AIR);
     }),
   },
+  {
+    id: "minefield", name: "Minefield",
+    way: [[1, 0.3, 96, 1], [1, 0.04, 88, 0]],
+    brief: "A straw bully is marching on Shelly, and two eggs will not stop it. Two throws.",
+    hint: "A shell mine lies where it lands and goes off when somebody walks past. Put one in the bully’s way, then finish it with an egg.",
+    bird: "shelly", ammo: 1, throws: 2, wind: 0, at: 300, dummies: [700], dummyHp: 80, foe: "bully", needsShot: true,
+    map: field("ch-mines", "barnyard", 850, (t) => {
+      fillBelow(t, (x) => (x < 288 ? H : flat(640)(x)), SOIL);
+    }),
+  },
+  {
+    id: "pincer", name: "Pincer",
+    way: [[1, 0.18, 94, 1], [-1, -0.32, 68, 1]],
+    brief: "Two straw bullies, one each side, and an egg will not stop either. Two throws.",
+    hint: "Each bully walks straight at Shelly on its turn. A shell mine in each one’s way does it, so long as it lies where they will walk past.",
+    bird: "shelly", ammo: 2, throws: 2, wind: 0, at: 700, dummies: [380, 1020], dummyHp: 50, foe: "bully", needsShot: true,
+    map: field("ch-pincer", "cornfield", 850, (t) => {
+      fillBelow(t, flat(640), SOIL);
+    }),
+  },
 ];
 
 export function challengeById(id: string): Challenge | undefined {

@@ -87,6 +87,9 @@ export function stageBattles(from: number, to?: number) {
   }
 }
 
+/** The challenges whose searches take longest, proved in a file of their own so the CI shards come out even. */
+export const LONG_SEARCHES = ["musical-chairs", "minefield", "pincer"];
+
 /** Searches each challenge picked for a way through, so none of them is a trick; and one about the bird's own shot has none without it. */
 export function challengeProofs(picked: (c: Challenge) => boolean) {
   for (const c of CHALLENGES.filter(picked)) {
