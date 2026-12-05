@@ -1,6 +1,8 @@
 import { expect, it } from "vitest";
 import { Cpu, DEFAULT_RULES, FARM_STAGES, NO_INPUT, ROSTER, WEAPONS, createMatch, stageSetup, step, type GameEvent, type Match, type Rules, type Setup } from "./index";
 import { fillRect } from "./terrain";
+import { CHALLENGES, challengeSetup, type Challenge } from "./challenges";
+import { solve } from "./solve";
 
 // What the engine's tests share: a small battle with no clock and no wind, and ways to run it on.
 
@@ -71,8 +73,8 @@ export function playOut(mapId: string, seed: number, maxTicks = 60 * 60 * 12): M
   return m;
 }
 
-/** Chapter two's stages from `from` up to `to`: each builds, and a CPU on each side plays it to the end. */
-export function stageBattles(from: number, to: number) {
+/** Chapter two's stages from `from` up to `to` (or the end): each builds, and a CPU on each side plays it to the end. */
+export function stageBattles(from: number, to?: number) {
   for (const stage of FARM_STAGES.slice(from, to)) {
     it(`${stage.id} builds, and a CPU on each side plays it to the end`, () => {
       const setup = stageSetup(stage, ["pip", "rusty", "dot"], 5);
@@ -82,5 +84,22 @@ export function stageBattles(from: number, to: number) {
       for (let i = 0; i < 60 * 60 * 30 && m.phase !== "over"; i++) step(m, cpus[m.birds[m.active].team].input(m));
       expect(m.phase, stage.id).toBe("over");
     }, 60_000);
+  }
+}
+
+/** Searches each challenge picked for a way through, so none of them is a trick; and one about the bird's own shot has none without it. */
+export function challengeProofs(picked: (c: Challenge) => boolean) {
+  for (const c of CHALLENGES.filter(picked)) {
+    it(`"${c.name}" can be won in ${c.throws} throw${c.throws > 1 ? "s" : ""}`, () => {
+      const m = createMatch(challengeSetup(c));
+      expect(m.birds.filter((b) => b.team === 1)).toHaveLength(c.dummies.length);
+      expect(m.birds[m.active].team).toBe(0);
+      const way = solve(m, c.throws);
+      expect(way).not.toBeNull();
+      expect(way!.length).toBeLessThanOrEqual(c.throws);
+      // And one that is about the bird's own shot cannot be done with plain eggs.
+      if (c.needsShot) expect(solve(createMatch(challengeSetup({ ...c, ammo: 0 })), c.throws)).toBeNull();
+      if (c.onlyAlt) expect(solve(createMatch(challengeSetup({ ...c, perks: [] })), c.throws)).toBeNull();
+    }, 120_000);
   }
 }

@@ -14,11 +14,13 @@ interface Throw {
   weapon: 0 | 1;
 }
 
-export function cloneMatch(m: Match): Match {
+/** A copy of a match to play on. `ground`, if given, is a buffer the size of the field to copy the ground into rather than a new one. */
+export function cloneMatch(m: Match, ground?: Uint8Array): Match {
+  const solid = ground ? (ground.set(m.terrain.solid), ground) : m.terrain.solid.slice();
   return {
     ...m,
     rules: { ...m.rules },
-    terrain: { ...m.terrain, solid: m.terrain.solid.slice() },
+    terrain: { ...m.terrain, solid },
     birds: m.birds.map((b) => ({ ...b, items: { ...b.items }, stats: { ...b.stats }, rope: b.rope ? { ...b.rope } : null })),
     windmills: m.windmills.map((w) => ({ ...w })),
     springs: m.springs.map((q) => ({ ...q })),
@@ -45,8 +47,8 @@ export function cloneMatch(m: Match): Match {
 }
 
 /** Plays a throw by the player's bird, and everything after it until the player is up again or the battle is over. */
-function playThrow(m0: Match, th: Throw): Match {
-  const m = cloneMatch(m0);
+function playThrow(m0: Match, th: Throw, ground?: Uint8Array): Match {
+  const m = cloneMatch(m0, ground);
   const me = m.birds[m.active];
   me.facing = th.facing;
   me.aim = th.aim;
@@ -93,29 +95,31 @@ function candidates(m: Match): Throw[] {
 export function solve(m: Match, throws: number, beam = 4): Throw[] | null {
   const team = m.birds[m.active].team;
   const total = m.birds.filter((b) => b.team !== team).length;
-  const tried = candidates(m)
-    .map((th) => ({ th, after: playThrow(m, th) }))
-    .map((r) => ({ ...r, score: score(r.after, team) }))
-    .sort((a, b) => b.score - a.score);
-  for (const r of tried) {
-    if (foesOut(r.after, team) === total) return [r.th];
+  // Only the scores are kept: a whole battle for every throw tried would be a lot of ground to hold on to.
+  const tried: { th: Throw; score: number; place: string; goes: boolean }[] = [];
+  // So every throw tried is played on the same spare ground, not a new copy of the field each.
+  const spare = new Uint8Array(m.terrain.solid.length);
+  for (const th of candidates(m)) {
+    const after = playThrow(m, th, spare);
+    if (foesOut(after, team) === total) return [th];
+    const b = after.birds[m.active];
+    const up = after.birds[after.active];
+    tried.push({ th, score: score(after, team), place: `${Math.round(b.x / 24)},${Math.round(b.y / 24)}`, goes: after.phase !== "over" && !!up && up.team === team });
   }
   if (throws <= 1) return null;
+  tried.sort((a, b) => b.score - a.score);
   // The best few, and the best signature throws that leave the thrower in different places: a shot
   // that sets the next one up (a swap, say) scores nothing on its own.
   const looks = tried.slice(0, beam);
   const places = new Set<string>();
   for (const r of tried) {
-    if (r.th.weapon !== 1 || places.size >= beam) continue;
-    const b = r.after.birds[m.active];
-    const place = `${Math.round(b.x / 24)},${Math.round(b.y / 24)}`;
-    if (places.has(place)) continue;
-    places.add(place);
+    if (r.th.weapon !== 1 || places.size >= beam || places.has(r.place)) continue;
+    places.add(r.place);
     if (!looks.includes(r)) looks.push(r);
   }
   for (const r of looks) {
-    if (r.after.phase === "over" || !r.after.birds[r.after.active] || r.after.birds[r.after.active].team !== team) continue;
-    const rest = solve(r.after, throws - 1, beam);
+    if (!r.goes) continue;
+    const rest = solve(playThrow(m, r.th), throws - 1, beam);
     if (rest) return [r.th, ...rest];
   }
   return null;

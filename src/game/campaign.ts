@@ -124,6 +124,10 @@ export const FARM_STAGES: readonly Stage[] = [
     intro: "The silo again, with the farm doing as it likes: gusts, foxes, lightning. Bank a shot off the steel if you have the nerve.",
   },
   {
+    id: "farm-meadow", name: "Bee line", mapId: "meadow", foes: ["clover", "scramble", "pepper"], skill: "hard", par: 26,
+    intro: "Clover keeps the hives in the meadow, and she has brought Scramble. A blast near a hive lets the bees out, and they go for whoever is nearest. See that it is them. And keep off the honey: you will only hop.",
+  },
+  {
     id: "farm-gobbler", name: "The Gobbler", mapId: "orchard", foes: ["gobbler"], partners: ["shelly", "duke", "puddles"], skill: "hard", par: 30,
     intro: "So that is where the feed has gone. A turkey the size of a shed. Shelly’s lot will fight with you. Keep clear of its feet.",
   },

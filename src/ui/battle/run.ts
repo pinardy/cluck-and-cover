@@ -462,8 +462,8 @@ export function runBattle(canvas: HTMLCanvasElement, o: RunOptions, live: Live, 
       lastBoom = null;
       // A button still held from the last turn must not start this one's shot.
       held.current = fresh();
-      // The scarecrow's turns are over before they start: nothing to look at.
-      if (players[m.birds[e.bird].team] === "dummy") return;
+      // The scarecrow's turns are over before they start: nothing to look at. A bully's are worth watching.
+      if (players[m.birds[e.bird].team] === "dummy" && !m.birds[e.bird].def.script) return;
       handsOff = 0;
       centring = 60;
     }
@@ -475,8 +475,8 @@ export function runBattle(canvas: HTMLCanvasElement, o: RunOptions, live: Live, 
     else if (e.type === "rage") say(e.banner, "", m.birds[e.bird].team);
     else if (e.type === "turn") {
       const b = m.birds[e.bird];
-      // The scarecrow's turns are not announced.
-      if (players[b.team] === "dummy") return;
+      // The scarecrow's turns are not announced (a bully's are).
+      if (players[b.team] === "dummy" && !b.def.script) return;
       if (replay) {
         say(b.def.name, replay.who[b.team] ?? "", b.team);
         return;
@@ -621,7 +621,7 @@ export function runBattle(canvas: HTMLCanvasElement, o: RunOptions, live: Live, 
         /* not every browser allows it */
       }
     }
-    if (!demo && !(tape && speedRef.current > 2)) sounds(events.filter((e) => !(e.type === "turn" && players[m.birds[e.bird].team] === "dummy")), players, m.side);
+    if (!demo && !(tape && speedRef.current > 2)) sounds(events.filter((e) => !(e.type === "turn" && players[m.birds[e.bird].team] === "dummy" && !m.birds[e.bird].def.script)), players, m.side);
     react(events);
     if (tutor) {
       const was = tutor.lesson.id;

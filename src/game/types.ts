@@ -132,6 +132,8 @@ export interface ChickenDef {
   trail?: boolean;
   /** Fire never burns it (a perk). */
   fireproof?: boolean;
+  /** Plays its own turns, whatever the input says: "bully" walks at the nearest bird on the other side and pecks it (the challenges' straw bully). Never dizzy, though honey and frost still work on it. */
+  script?: "bully";
   /** Never dizzy, stuck or frozen (a perk). */
   clearHead?: boolean;
 }

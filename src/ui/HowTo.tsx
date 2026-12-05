@@ -147,7 +147,7 @@ export function HowTo({ onClose }: { onClose(): void }) {
             <li>Down the mole burrows the groundwater starts rising sooner.</li>
             <li>In the orchard, a blast near an apple tree shakes the apples down: they hurt whoever they land on, and an apple on the ground is food.</li>
             <li>The grain silo is steel: only a direct hit dents it, and shots glance off it (twice at most) before they go off. Lob over it, or bank a shot off it.</li>
-            <li>The beehive meadow has hives standing about. A blast lets the bees out, and they chase down and sting whichever bird is nearest, friend or foe. Its honey-soaked patches take three times the legs to cross, and only let a bird hop.</li>
+            <li>The beehive meadow has hives standing about. A blast lets the bees out, and they chase down and sting whichever bird is nearest, friend or foe. Its honey-soaked patches take three times the legs to cross, and only let a bird hop. The CPU keeps off the honey, and does not stand nearest a hive if it can help it.</li>
             <li>The pond, the barnyard and the orchard have patches of mud: a shot that lands in mud goes off small, and walking through it uses twice the legs.</li>
             <li>The barnyard, the cornfield and the haystacks have round bales. A blast sets one rolling; it rolls downhill and flattens anyone in its way.</li>
             <li>On the pond, the tide comes in and goes out again every few turns.</li>
@@ -183,7 +183,7 @@ export function HowTo({ onClose }: { onClose(): void }) {
             <li><strong>Boss raid:</strong> your squad and a CPU squad together against the Gobbler, a turkey the size of a shed. It throws prize pumpkins, stomps the ground to fling everyone near it, whistles up foxes, and gets furious at half health. It is hard to shove.</li>
             <li><strong>The long road:</strong> eight battles on different fields. After every win your squad picks one of three perks; one loss ends the road. The other squads pick up perks too.</li>
             <li><strong>Your flock:</strong> your birds earn experience in battle and go up levels. At each level a bird picks one of two perks for good. Perks count in quick battles, free-for-all, team battles, king of the hill, boss raids and on the long road.</li>
-            <li><strong>Beyond the yard:</strong> once Old Spur is beaten, a second campaign chapter: tides, nest eggs, a hilltop, rolling hay, the silo, and the Gobbler at the end.</li>
+            <li><strong>Beyond the yard:</strong> once Old Spur is beaten, a second campaign chapter: tides, nest eggs, a hilltop, rolling hay, the silo, Clover's beehive meadow, and the Gobbler at the end.</li>
             <li><strong>Picking up a battle:</strong> a battle left part way (the app closed, the phone rang) is kept, and the title screen offers to carry on from the start of the turn it was left in. That goes for quick battles, the campaign, survival, the long road and golf.</li>
             <li><strong>Watching again:</strong> when a bird goes down, time slows for a moment (not with calm motion on), and at the end the result offers the battle’s best moment.</li>
             <li><strong>Advanced lessons:</strong> under Learn on the title screen, short lessons for brace, spin, twine, fury, the crop duster and more.</li>
