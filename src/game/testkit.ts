@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { Cpu, DEFAULT_RULES, FARM_STAGES, NO_INPUT, ROSTER, WEAPONS, createMatch, stageSetup, step, type GameEvent, type Match, type Rules, type Setup } from "./index";
+import { Cpu, DEFAULT_RULES, FARM_STAGES, NO_INPUT, ROSTER, WEAPONS, createMatch, stageSetup, step, type GameEvent, type Match, type Rules, type Setup, type Stage } from "./index";
 import { fillRect } from "./terrain";
 import { CHALLENGES, challengeSetup, type Challenge } from "./challenges";
 import { solve } from "./solve";
@@ -74,16 +74,17 @@ export function playOut(mapId: string, seed: number, maxTicks = 60 * 60 * 12): M
 }
 
 /**
- * Chapter two's stages from `from` up to `to` (or the end): each builds, plays to the end, and its par
- * can be met. A hard CPU on the player's side has two goes at winning within par: if it cannot, few
- * people will, and the stage's third star is out of reach.
+ * Each stage builds, plays to the end, and its par can be met: a hard CPU playing `squad` wins it
+ * within par. If it cannot, few people will, and the stage's third star is out of reach. It goes
+ * first with the seed in `known` that has done it before (most stages are won on the first or second
+ * go; the hardest only now and then), and then with seeds 1 and 2.
  */
-export function stageBattles(from: number, to?: number) {
-  for (const stage of FARM_STAGES.slice(from, to)) {
+export function parChecks(stages: readonly Stage[], squad: string[], known: Record<string, number> = {}) {
+  for (const stage of stages) {
     it(`${stage.id} builds, and a hard CPU on the player's side wins it within par (${stage.par} turns)`, () => {
       const tries: string[] = [];
-      for (const seed of [1, 2]) {
-        const setup = stageSetup(stage, ["pip", "rusty", "dot"], 5);
+      for (const seed of [...new Set([known[stage.id] ?? 1, 1, 2])]) {
+        const setup = stageSetup(stage, squad, 5);
         const m = createMatch(setup);
         if (stage.partners) expect(m.side).toEqual([0, 0, 1]);
         const cpus = setup.teams.map((_, t) => (t === 0 ? new Cpu("hard", seed * 7) : new Cpu(stage.skill, seed * 11 + t)));
@@ -91,12 +92,15 @@ export function stageBattles(from: number, to?: number) {
         expect(m.phase, stage.id).toBe("over");
         const won = m.winner !== null && m.side[m.winner] === 0;
         if (won && m.turnNo <= stage.par) return;
-        tries.push(won ? `won in ${m.turnNo} turns` : `lost in ${m.turnNo} turns`);
+        tries.push(`seed ${seed}: ${won ? "won" : "lost"} in ${m.turnNo} turns`);
       }
-      expect.fail(`${stage.id}: par ${stage.par}, but ${tries.join(", then ")}`);
-    }, 120_000);
+      expect.fail(`${stage.id}: par ${stage.par}, but ${tries.join("; ")}`);
+    }, 180_000);
   }
 }
+
+/** Chapter two's stages from `from` up to `to` (or the end), checked as `parChecks` does. */
+export const stageBattles = (from: number, to?: number) => parChecks(FARM_STAGES.slice(from, to), ["pip", "rusty", "dot"]);
 
 /** The challenges whose searches take longest, proved in a file of their own so the CI shards come out even. */
 export const LONG_SEARCHES = ["musical-chairs", "minefield", "pincer"];

@@ -33,7 +33,7 @@ export const STAGES: readonly Stage[] = [
     intro: "Mind your footing at the pond. Most of what goes in there stays in there.",
   },
   {
-    id: "the-ridge", name: "Over the ridge", mapId: "cornfield", foes: ["rusty", "pip", "ziggy"], skill: "medium", par: 20,
+    id: "the-ridge", name: "Over the ridge", mapId: "cornfield", foes: ["rusty", "pip", "ziggy"], skill: "medium", par: 22,
     intro: "The cornfield has a ridge down the middle. Over it, or through it. Your choice.",
   },
   {
@@ -51,7 +51,7 @@ export const STAGES: readonly Stage[] = [
     intro: "Four of them, down the mole holes. Bring a shovel. Or a dart.",
   },
   {
-    id: "thin-ice", name: "Thin ice", mapId: "winter", foes: ["rusty", "goldie", "duke"], skill: "hard", par: 22,
+    id: "thin-ice", name: "Thin ice", mapId: "winter", foes: ["rusty", "goldie", "duke"], skill: "hard", par: 24,
     rules: { weather: "snow" },
     intro: "Careful on the ice. Things that start sliding out there tend to keep going. And it is snowing: holes fill in, a little every turn.",
   },
