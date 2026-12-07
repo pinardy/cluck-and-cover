@@ -134,6 +134,33 @@ function blastValue(m: Match, me: Chicken, x: number, y: number, reach: number, 
   return total;
 }
 
+/** How much a mine lying where one of the other side will walk is worth: some of its blast, as it may well be walked onto. */
+const TRAP = 0.35;
+
+/**
+ * What a mine lying at (x, y), with nobody near enough to set it off yet, is worth to `me` as a trap.
+ * Each of the other side is reckoned to walk at the nearest of ours: a mine on its way, on its level
+ * and within a turn's legs, may catch it, the more likely the nearer it lies to it. A mine where one of
+ * ours stands, or will step back to, counts against.
+ */
+export function trapValue(m: Match, me: Chicken, x: number, y: number): number {
+  const ours = m.birds.filter((b) => fit(b) && allies(m, b.team, me.team));
+  let total = 0;
+  for (const b of m.birds) {
+    if (!fit(b) || allies(m, b.team, me.team) || !seenFoe(m, b, me)) continue;
+    // Close enough to set it off where it stands: that is the blast, counted already.
+    if (Math.hypot(b.x - x, b.y - bodyOf(b).centre - y) < MINE_REACH + b.def.radius) continue;
+    const goal = ours.reduce<Chicken | null>((a, o) => (!a || Math.abs(o.x - b.x) < Math.abs(a.x - b.x) ? o : a), null);
+    if (!goal) continue;
+    const dir = Math.sign(goal.x - b.x);
+    const d = (x - b.x) * dir;
+    if (d <= 0 || d >= Math.abs(goal.x - b.x) - 20 || d > b.def.stamina || Math.abs(y - b.y) > 40) continue;
+    total += WEAPONS.mine.damage * TRAP * (1 - d / (b.def.stamina + 1));
+  }
+  for (const o of ours) if (Math.abs(x - o.x) < MINE_REACH + 30 && Math.abs(y - o.y) < 40) total -= 20;
+  return total;
+}
+
 /** How good an impact is for `me`. */
 function worth(m: Match, me: Chicken, w: WeaponDef, hit: Impact): number {
   const foes = m.birds.filter((b) => seenFoe(m, b, me));
@@ -207,6 +234,8 @@ function worth(m: Match, me: Chicken, w: WeaponDef, hit: Impact): number {
       if (ours.y > m.waterY - 50 && theirs.y <= m.waterY - 50) total += 30;
     }
   }
+  // A mine that lands with nobody by it is not wasted if it lies in their way.
+  if (w.mine && hit.at === "ground") total += trapValue(m, me, hit.px, hit.py);
   if (w.mine) total *= 0.75;
   if (w.fill) total *= 0.5;
   if (total > 0) return total - nearest / 100;

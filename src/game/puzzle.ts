@@ -23,8 +23,8 @@ export interface Puzzle {
   dummies: number[];
   dummyHp: number;
   drums: number[];
-  /** Straw bullies that come and peck, rather than dummies that stand there. Left out of the code when not. */
-  foe?: "bully";
+  /** Straw bullies that come and peck, or straw lobbers that throw back, rather than dummies that stand there. Left out of the code when not. */
+  foe?: "bully" | "lobber";
 }
 
 const PREFIX = "P1.";
@@ -56,7 +56,7 @@ export function decodePuzzle(code: string): Puzzle {
     at: clampInt(o.at, 0, 1400), dummies: (Array.isArray(o.d) ? o.d : []).slice(0, 6).map((x: unknown) => clampInt(x, 0, 1400)),
     dummyHp: clampInt(o.h, 10, 300), drums: (Array.isArray(o.dr) ? o.dr : []).slice(0, 6).map((x: unknown) => clampInt(x, 0, 1400)),
   };
-  if (o.fo === "bully") p.foe = "bully";
+  if (o.fo === "bully" || o.fo === "lobber") p.foe = o.fo;
   if (!isFieldCode(p.field)) throw new Error("puzzle without a field");
   decodeField(p.field);
   if (!p.dummies.length) throw new Error("puzzle without dummies");
@@ -68,12 +68,19 @@ function clampInt(v: unknown, lo: number, hi: number) {
   return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : lo;
 }
 
+/** What a puzzle's dummies are called, one and many, and what they are up to. */
+const FOES = {
+  dummy: ["dummy", "dummies", ""],
+  bully: ["bully", "bullies", " before they peck you off"],
+  lobber: ["lobber", "lobbers", " before they egg you out"],
+} as const;
+
 /** The puzzle as a challenge, for the battle screen to run. */
 export function puzzleChallenge(p: Puzzle, code: string): Challenge {
   return {
     id: `puzzle-${hash(code)}`,
     name: p.name,
-    brief: p.brief || `Put ${p.dummies.length === 1 ? `the ${p.foe ? "bully" : "dummy"}` : `all ${p.dummies.length} ${p.foe ? "bullies" : "dummies"}`} down or in the water${p.foe ? " before they peck you off" : ""}. ${p.throws} throw${p.throws === 1 ? "" : "s"}.`,
+    brief: p.brief || `Put ${p.dummies.length === 1 ? `the ${FOES[p.foe ?? "dummy"][0]}` : `all ${p.dummies.length} ${FOES[p.foe ?? "dummy"][1]}`} down or in the water${FOES[p.foe ?? "dummy"][2]}. ${p.throws} throw${p.throws === 1 ? "" : "s"}.`,
     hint: `${chickenById(p.bird).name}'s shots, ${p.throws} throw${p.throws === 1 ? "" : "s"}, and the wind does not change. Try a different angle, or a different shot.`,
     bird: p.bird, ammo: p.ammo, throws: p.throws, wind: p.wind, at: p.at, dummies: p.dummies, dummyHp: p.dummyHp, drums: p.drums, foe: p.foe,
     map: fieldMap(decodeField(p.field)),

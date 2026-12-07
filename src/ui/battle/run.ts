@@ -462,7 +462,7 @@ export function runBattle(canvas: HTMLCanvasElement, o: RunOptions, live: Live, 
       lastBoom = null;
       // A button still held from the last turn must not start this one's shot.
       held.current = fresh();
-      // The scarecrow's turns are over before they start: nothing to look at. A bully's are worth watching.
+      // The scarecrow's turns are over before they start: nothing to look at. A bully's or a lobber's are worth watching.
       if (players[m.birds[e.bird].team] === "dummy" && !m.birds[e.bird].def.script) return;
       handsOff = 0;
       centring = 60;
@@ -475,7 +475,7 @@ export function runBattle(canvas: HTMLCanvasElement, o: RunOptions, live: Live, 
     else if (e.type === "rage") say(e.banner, "", m.birds[e.bird].team);
     else if (e.type === "turn") {
       const b = m.birds[e.bird];
-      // The scarecrow's turns are not announced (a bully's are).
+      // The scarecrow's turns are not announced (a bully's or a lobber's are).
       if (players[b.team] === "dummy" && !b.def.script) return;
       if (replay) {
         say(b.def.name, replay.who[b.team] ?? "", b.team);

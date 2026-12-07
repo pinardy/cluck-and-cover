@@ -31,6 +31,17 @@ describe("puzzles", () => {
     expect(decodePuzzle(encodePuzzle(plain)).foe).toBeUndefined();
   });
 
+  it("can have straw lobbers that throw back", () => {
+    const field = encodeField(blankField("barnyard"));
+    const p = { name: "Incoming", brief: "", field, bird: "duke", ammo: 2, throws: 2, wind: 0, at: 300, dummies: [700, 900], dummyHp: 50, drums: [], foe: "lobber" as const };
+    const code = encodePuzzle(p);
+    expect(decodePuzzle(code)).toEqual(p);
+    const c = puzzleChallenge(p, code);
+    expect(c.brief).toContain("lobbers");
+    const m = createMatch(puzzleSetup(c, p));
+    expect(m.birds.filter((b) => b.team === 1).map((b) => b.def.script)).toEqual(["lobber", "lobber"]);
+  });
+
   it("refuses things that are not puzzle codes", () => {
     expect(() => decodePuzzle("hello")).toThrow();
     expect(() => decodePuzzle("P1.notbase64!!")).toThrow();

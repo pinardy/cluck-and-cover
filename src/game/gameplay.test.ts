@@ -4,6 +4,7 @@ import { buildTurns, building } from "./core";
 import { farmEvent, moveHawk } from "./farmyard";
 import { withPerks, PERKS } from "./perks";
 import { explode } from "./shots";
+import { trapValue } from "./ai";
 import { HONEY, MUD, fillRect } from "./terrain";
 import { DRUM_H } from "./core";
 import { calm, drop, flatten, foe, make, run, throwAt, untilNextTurn } from "./testkit";
@@ -348,6 +349,33 @@ describe("the CPU and what is underfoot", () => {
   });
 });
 
+describe("the CPU setting traps", () => {
+  const field = () => {
+    const m = calm("barnyard", {}, [["shelly"], ["dot"]]);
+    const floor = flatten(m);
+    const [me, them] = m.birds;
+    me.x = 300;
+    them.x = 900;
+    return { m, floor, me, them };
+  };
+
+  it("counts a mine lying on the other side's way to it as worth something, the more the nearer them", () => {
+    const { m, floor, me } = field();
+    const near = trapValue(m, me, 830, floor);
+    const far = trapValue(m, me, 780, floor);
+    expect(near).toBeGreaterThan(far);
+    expect(far).toBeGreaterThan(0);
+  });
+
+  it("but not one behind them, out of a turn's legs, or up where they will not walk, and one by its own bird counts against", () => {
+    const { m, floor, me, them } = field();
+    expect(trapValue(m, me, 1000, floor)).toBe(0);
+    expect(trapValue(m, me, them.x - them.def.stamina - 20, floor)).toBe(0);
+    expect(trapValue(m, me, 830, floor - 120)).toBe(0);
+    expect(trapValue(m, me, 320, floor)).toBeLessThan(0);
+  });
+});
+
 describe("the beehive meadow", () => {
   it("has honey patches and beehives, wherever it is built", () => {
     for (const seed of [1, 2, 3, 4, 5]) {
@@ -512,12 +540,55 @@ describe("the straw bully", () => {
     expect(stuck.bully.x).toBeGreaterThan(400 + 160 - stuck.bully.def.stamina / 2 - 4);
   });
 
+  it("hops out of a crater it cannot walk out of, when its bird is a way off", () => {
+    const { m, me, bully } = bullied(200);
+    // Sides too steep to walk up, but too low to be a wall in its face.
+    fillRect(m.terrain, bully.x - 24, bully.y, bully.x + 24, bully.y + 5, 0);
+    bully.y += 5;
+    step(m, { ...NO_INPUT, pass: true });
+    const seen = [...untilNextTurn(m), ...untilNextTurn(m)];
+    expect(seen.some((e) => e.type === "peck" && e.bird === bully.id && e.target === me.id)).toBe(true);
+  });
+
   it("is never dizzy from a hard hit", () => {
     const { m, bully } = bullied(300);
     drop(m, "egg", bully.x, bully.y - 12);
     untilNextTurn(m);
     expect(bully.dizzy).toBe(0);
     expect(bully.hp).toBeLessThan(bully.maxHp - 30);
+  });
+});
+
+describe("the straw lobber", () => {
+  const lobbed = (gap: number, wind = 0) => {
+    const m = calm("barnyard", { fixedWind: wind }, [["clover"], ["lobber"]]);
+    const floor = flatten(m);
+    const [me, lobber] = m.birds;
+    me.x = 700;
+    lobber.x = 700 + gap;
+    m.wind = wind;
+    return { m, me, lobber, floor };
+  };
+
+  it("stays where it is and lobs an egg into the nearest bird, whichever side and whatever the wind", () => {
+    for (const gap of [-450, 250, 600]) for (const wind of [-1, 0, 1]) {
+      const { m, me, lobber } = lobbed(gap, wind);
+      const x = lobber.x;
+      step(m, { ...NO_INPUT, pass: true });
+      const seen = [...untilNextTurn(m), ...untilNextTurn(m)];
+      expect(seen.some((e) => e.type === "fire" && e.bird === lobber.id), `gap ${gap}, wind ${wind}`).toBe(true);
+      expect(me.hp, `gap ${gap}, wind ${wind}`).toBeLessThan(me.maxHp - 25);
+      expect(lobber.x).toBe(x);
+    }
+  });
+
+  it("reckons in the open: a roof over the bird catches the egg", () => {
+    const { m, me, floor } = lobbed(400);
+    fillRect(m.terrain, 640, floor - 90, 760, floor - 70, 1);
+    step(m, { ...NO_INPUT, pass: true });
+    untilNextTurn(m);
+    untilNextTurn(m);
+    expect(me.hp).toBe(me.maxHp);
   });
 });
 

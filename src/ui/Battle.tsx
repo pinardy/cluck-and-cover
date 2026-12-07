@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { ENGINE_VERSION, WEAPONS, chickenById, type Challenge, type Recorder, type ItemId, type ReplayData, type Setup, type Skill, type Stage, type WeaponId } from "../game";
+import { ENGINE_VERSION, WEAPONS, chickenById, targetOf, type Challenge, type Recorder, type ItemId, type ReplayData, type Setup, type Skill, type Stage, type WeaponId } from "../game";
 import { squeeze } from "../codec";
 import type { Wire } from "../net";
 import { holdMusic } from "../music";
@@ -242,7 +242,7 @@ export function Battle({
   const squadName = (team: number) =>
     replay ? (replay.who[team] ?? TEAM_NAMES[team])
     : players[team] === "cpu" ? (setup.teams[team]?.some((id) => chickenById(id).specials) ? chickenById(setup.teams[team][0]).name : `${players.filter((p) => p === "cpu").length > 1 ? `CPU ${TEAM_NAMES[team].split(" ")[0]}` : "CPU"}${PERSONA_NAME[personaOf(setup, team, mode)] ? ` · ${PERSONA_NAME[personaOf(setup, team, mode)]}` : ""}`)
-    : players[team] === "dummy" ? (setup.teams[team]?.some((id) => chickenById(id).script) ? "Straw bully" : "Scarecrow")
+    : players[team] === "dummy" ? (setup.teams[team]?.map(chickenById).find((d) => d.script)?.name ?? "Scarecrow")
     : players[team] === "remote" ? (names?.[team] ?? "Them")
     : humans > 1 || net ? (names?.[team] ?? TEAM_NAMES[team]) : "You";
   const squadNameRef = useRef(squadName);
@@ -474,6 +474,9 @@ export function Battle({
             </>
           )}
           {trial.end === "lost" && <p>{challenge.hint}</p>}
+          {trial.end === "won" && targetOf(challenge) < challenge.throws && (
+            <p className="note">{trial.used <= targetOf(challenge) ? "🎯 On target: as few throws as it can be done in." : `It can be done in ${targetOf(challenge)}. Fancy another go?`}</p>
+          )}
           {trial.end !== "" && (
             <div className="actions">
               {trial.end === "won" && onPlay ? <button onClick={onPlay}>Next challenge</button> : <button onClick={onRematch}>Try again</button>}

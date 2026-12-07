@@ -1,9 +1,10 @@
 import { mapById } from "./maps";
 import { nextRandom } from "./rng";
+import { bodyOf } from "./roster";
 import { SNOW, groundBelow, solidAt } from "./terrain";
 import { NO_INPUT, type Chicken, type Input, type Match } from "./types";
-import { AIM_MAX, AIM_MIN, CHARGE_TICKS } from "./weapons";
-import { HATCH_TURNS, TIDE, TILT, allies, buildTurns, building, clamp, endTurn, fit, hurt, knockOut, paceRise } from "./core";
+import { AIM_MAX, AIM_MIN, CHARGE_TICKS, WEAPONS, WIND_PUSH, launchSpeed } from "./weapons";
+import { HATCH_TURNS, TIDE, TILT, allies, shotGravity, buildTurns, building, clamp, endTurn, fit, hurt, knockOut, paceRise } from "./core";
 import { fire, millTurn, moveDrums, moveMines, movePlane, moveShots } from "./shots";
 import { bowl, kick, legs, letGo, moveBird, peck, peckTarget } from "./moves";
 import { burnFires, buy, dropCrate, farmEvent, hatch, layEgg, moveBales, moveCrates, moveDecoys, moveSwarms, moveEggs, moveFox, moveFruit, moveHawk, moveSprings, placeDummy, stomp, whistle } from "./farmyard";
@@ -439,7 +440,7 @@ function afterTurn(m: Match) {
 /**
  * A bird that plays its own turns. The bully turns to face the nearest bird on the other side,
  * walks at it (hopping up anything in the way), and pecks it once in reach. Out of legs, frozen,
- * or getting nowhere, it gives the turn up.
+ * or getting nowhere, it gives the turn up. The lobber stays where it is and lobs an egg at that bird.
  */
 function scripted(m: Match, b: Chicken): Input {
   const pass = { ...NO_INPUT, pass: true };
@@ -448,12 +449,53 @@ function scripted(m: Match, b: Chicken): Input {
   const t = foes.reduce((a, o) => (Math.abs(o.x - b.x) < Math.abs(a.x - b.x) ? o : a));
   const dir: 1 | -1 = t.x > b.x ? 1 : -1;
   if (!b.grounded) return NO_INPUT;
+  if (b.def.script === "lobber") return b.vx === 0 ? lob(m, b, t, dir) : NO_INPUT;
   if (b.facing === dir && peckTarget(m, b) >= 0) return { ...NO_INPUT, melee: "peck" };
   if (m.stamina <= 0) return pass;
-  // A wall or a step just ahead: hop, unless that would carry it clean over its bird.
+  // A wall or a step just ahead, or a while trying without getting a step anywhere (sat in a
+  // crater, say): hop, unless that would carry it clean over its bird.
   const ahead = b.x + dir * (b.def.radius + 4);
-  const blocked = solidAt(m.terrain, ahead, b.y - 6) && b.vx === 0;
+  const stuck = m.phaseT > 20 && b.rest > 20;
+  const blocked = (stuck || solidAt(m.terrain, ahead, b.y - 6)) && b.vx === 0;
   return { ...NO_INPUT, move: dir, jump: blocked && b.facing === dir && Math.abs(t.x - b.x) > 120 };
+}
+
+/** How steeply the lobber throws: high, so what is in between seldom matters. */
+const LOB = 1.0;
+
+/**
+ * The lobber's throw: an egg at `LOB`, at whatever power brings it down closest to the bird's middle, the wind
+ * allowed for. It reckons the flight in the open, so a bank or a roof in the way can still catch the egg.
+ */
+function lob(m: Match, b: Chicken, t: Chicken, dir: 1 | -1): Input {
+  const reach = b.def.radius + 9;
+  const x0 = b.x + Math.cos(LOB) * reach * dir;
+  const y0 = b.y - bodyOf(b).centre - Math.sin(LOB) * reach;
+  const tx = t.x;
+  const ty = t.y - bodyOf(t).centre;
+  const w = WEAPONS.egg;
+  const g = shotGravity(m) * w.gravity;
+  const push = m.wind * WIND_PUSH * w.wind;
+  // Where an egg thrown at this power comes down to the bird's height, on its way down.
+  const fall = (power: number) => {
+    const speed = launchSpeed(w, b.def.arm, power);
+    let x = x0, y = y0, vx = Math.cos(LOB) * speed * dir, vy = -Math.sin(LOB) * speed;
+    for (let i = 0; i < 900; i++) {
+      vx += push;
+      vy += g;
+      x += vx;
+      y += vy;
+      if (vy > 0 && y >= ty) return x;
+    }
+    return x;
+  };
+  let best = 1, miss = Infinity;
+  for (let k = 0; k <= 190; k++) {
+    const power = 0.05 + k * 0.005;
+    const d = Math.abs(fall(power) - tx);
+    if (d < miss) [best, miss] = [power, d];
+  }
+  return { ...NO_INPUT, aimAt: { elevation: LOB, facing: dir }, throwAt: best };
 }
 
 export function step(m: Match, input: Input = NO_INPUT) {
