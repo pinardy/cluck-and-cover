@@ -28,6 +28,8 @@ export interface Challenge {
   dummies: number[];
   /** Each dummy's health. */
   dummyHp: number;
+  /** The bird's own health, if not its usual. */
+  hp?: number;
   drums?: number[];
   /** Cannot be done without the bird's signature shot (the tests prove this too). */
   needsShot?: boolean;
@@ -35,8 +37,8 @@ export interface Challenge {
   perks?: string[];
   /** Cannot be done with the bird's first signature shot either, only its second (the tests prove this too). */
   onlyAlt?: boolean;
-  /** What the dummies are: straw dummies that stand there, or straw bullies that come and peck. */
-  foe?: "dummy" | "bully";
+  /** What the dummies are: straw dummies that stand there, straw bullies that come and peck, or straw lobbers that throw back. */
+  foe?: "dummy" | "bully" | "lobber";
   /** A way through, for "Show me": each throw's facing, aim, ticks held and shot (0 egg, 1 signature). Found by the solver; the tests play it. */
   way?: Way;
   map: MapDef;
@@ -218,6 +220,17 @@ export const CHALLENGES: readonly Challenge[] = [
       fillBelow(t, flat(640), SOIL);
     }),
   },
+  {
+    id: "crossfire", name: "Crossfire",
+    way: [[1, 0.34, 96, 1], [-1, 0.36, 96, 1]],
+    brief: "Two straw lobbers have Duke between them, and two of their eggs will finish him. Two throws.",
+    hint: "An egg will not put a lobber down, and there is no time for two each. Duke’s hayloft heavy hits hard enough for one each.",
+    bird: "duke", ammo: 2, throws: 2, wind: 0, at: 700, dummies: [300, 1100], dummyHp: 50, hp: 60, foe: "lobber", needsShot: true,
+    map: field("ch-crossfire", "haystacks", 850, (t) => {
+      const hill = (x: number, at: number) => 40 * Math.exp(-(((x - at) / 70) ** 2));
+      fillBelow(t, (x) => flat(640)(x) - hill(x, 300) - hill(x, 1100), SOIL);
+    }),
+  },
 ];
 
 /** The fewest throws the challenge is known to take: its way through's. Can be fewer than it allows. */
@@ -234,7 +247,7 @@ export function challengeSetup(c: Challenge): Setup {
     teams: [[c.bird], c.dummies.map(() => c.foe ?? "dummy")],
     perks: [[c.perks ?? []], []],
     at: [[c.at], c.dummies],
-    hp: [[], c.dummies.map(() => c.dummyHp)],
+    hp: [c.hp ? [c.hp] : [], c.dummies.map(() => c.dummyHp)],
     ammo: [[c.ammo], c.dummies.map(() => 0)],
     items: [c.items ?? {}, {}],
     drums: c.drums ?? [],

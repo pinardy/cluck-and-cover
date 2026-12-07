@@ -22,7 +22,7 @@ export function showMe(c: Challenge): ReplayData | null {
     rec.add(i);
     step(m, i);
   };
-  // What the dummies' side presses: nothing but pass (a straw bully goes its own way anyway).
+  // What the dummies' side presses: nothing but pass (a straw bully or lobber goes its own way anyway).
   const others = () => press(m.phase === "turn" && m.birds[m.active].team !== team ? { ...NO_INPUT, pass: true } : NO_INPUT);
   for (const [facing, aim, hold, weapon] of c.way) {
     for (let i = 0; i < PATIENCE && m.phase !== "over" && !(m.phase === "turn" && m.birds[m.active].team === team); i++) others();
@@ -33,5 +33,5 @@ export function showMe(c: Challenge): ReplayData | null {
   }
   for (let i = 0; i < PATIENCE && m.phase !== "over"; i++) others();
   const foe = chickenById(c.foe ?? "dummy");
-  return { v: ENGINE_VERSION, setup, runs: rec.runs, who: ["The way through", foe.script ? "Straw bully" : "Scarecrow"] };
+  return { v: ENGINE_VERSION, setup, runs: rec.runs, who: ["The way through", foe.script ? foe.name : "Scarecrow"] };
 }

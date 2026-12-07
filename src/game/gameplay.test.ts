@@ -521,6 +521,39 @@ describe("the straw bully", () => {
   });
 });
 
+describe("the straw lobber", () => {
+  const lobbed = (gap: number, wind = 0) => {
+    const m = calm("barnyard", { fixedWind: wind }, [["clover"], ["lobber"]]);
+    const floor = flatten(m);
+    const [me, lobber] = m.birds;
+    me.x = 700;
+    lobber.x = 700 + gap;
+    m.wind = wind;
+    return { m, me, lobber, floor };
+  };
+
+  it("stays where it is and lobs an egg into the nearest bird, whichever side and whatever the wind", () => {
+    for (const gap of [-450, 250, 600]) for (const wind of [-1, 0, 1]) {
+      const { m, me, lobber } = lobbed(gap, wind);
+      const x = lobber.x;
+      step(m, { ...NO_INPUT, pass: true });
+      const seen = [...untilNextTurn(m), ...untilNextTurn(m)];
+      expect(seen.some((e) => e.type === "fire" && e.bird === lobber.id), `gap ${gap}, wind ${wind}`).toBe(true);
+      expect(me.hp, `gap ${gap}, wind ${wind}`).toBeLessThan(me.maxHp - 25);
+      expect(lobber.x).toBe(x);
+    }
+  });
+
+  it("reckons in the open: a roof over the bird catches the egg", () => {
+    const { m, me, floor } = lobbed(400);
+    fillRect(m.terrain, 640, floor - 90, 760, floor - 70, 1);
+    step(m, { ...NO_INPUT, pass: true });
+    untilNextTurn(m);
+    untilNextTurn(m);
+    expect(me.hp).toBe(me.maxHp);
+  });
+});
+
 describe("whole battles", () => {
   it("CPU battles with the new birds, digging in, farm events and fog all finish", () => {
     for (const [seed, weather] of [[11, "clear"], [12, "fog"]] as const) {

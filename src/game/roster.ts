@@ -163,6 +163,12 @@ const STRAW_BULLY: ChickenDef = {
   colors: { ...STRAW_DUMMY.colors, wing: "#3f6a8c", comb: BARN },
 };
 
+/** A straw dummy that throws back: on its turn it stands where it is and lobs an egg, high, at the nearest bird. */
+const STRAW_LOBBER: ChickenDef = {
+  ...STRAW_DUMMY, id: "lobber", name: "Straw lobber", tagline: "Stuffed, and a fair arm on it", style: "Stands its ground and lobs eggs at you, high and true. Knocks over like any dummy.", script: "lobber",
+  colors: { ...STRAW_DUMMY.colors, wing: "#6a8c3f", comb: "#c9a25a" },
+};
+
 /**
  * Old Spur, from Pecking Order: top of the pecking order since before you hatched. The campaign's
  * last opponent, and playable once he has been beaten. Below half health he gets serious.
@@ -237,7 +243,7 @@ export function chickenById(id: string): ChickenDef {
     if (!alt) alts.set(base, (alt = alternate(chickenById(base))));
     return alt;
   }
-  return [SCARECROW, STRAW_DUMMY, STRAW_BULLY, BOSS, SPUR_PLAYABLE, HATCHLING, GOBBLER].find((c) => c.id === id) ?? ROSTER.find((c) => c.id === id) ?? ROSTER[0];
+  return [SCARECROW, STRAW_DUMMY, STRAW_BULLY, STRAW_LOBBER, BOSS, SPUR_PLAYABLE, HATCHLING, GOBBLER].find((c) => c.id === id) ?? ROSTER.find((c) => c.id === id) ?? ROSTER[0];
 }
 
 /** The bird's own id, without any "*" for its feathers. */

@@ -223,7 +223,7 @@ export function Editor({ start, saved: list, onSave, onDelete, onPlay, onPuzzle,
       };
       const r = Math.max(8, W / 90);
       for (const x of pz.drums) mark(x, "#4f8fb0", "D", r * 0.85);
-      pz.dummies.forEach((x) => mark(x, pz.foe ? "#3f6a8c" : "#d8b77a", pz.foe ? "!" : "×", r));
+      pz.dummies.forEach((x) => mark(x, pz.foe === "bully" ? "#3f6a8c" : pz.foe === "lobber" ? "#6a8c3f" : "#d8b77a", pz.foe === "bully" ? "!" : pz.foe === "lobber" ? "◠" : "×", r));
       mark(pz.at, "#f0c33c", "★", r * 1.1);
     }
 
@@ -505,10 +505,11 @@ export function Editor({ start, saved: list, onSave, onDelete, onPlay, onPuzzle,
               </label>
               <div className="seg wide" role="group" aria-label="What the dummies do">
                 <button className={`chip ${!pz.foe ? "on" : ""}`} aria-pressed={!pz.foe} onClick={() => setPz({ ...pz, foe: undefined })}>Dummies stand still</button>
-                <button className={`chip ${pz.foe ? "on" : ""}`} aria-pressed={!!pz.foe} onClick={() => setPz({ ...pz, foe: "bully" })} title="Straw bullies walk at the bird on their turn and peck it. Too heavy to knock far, never dizzy; honey and frost still stop them.">Straw bullies fight back</button>
+                <button className={`chip ${pz.foe === "bully" ? "on" : ""}`} aria-pressed={pz.foe === "bully"} onClick={() => setPz({ ...pz, foe: "bully" })} title="Straw bullies walk at the bird on their turn and peck it. Too heavy to knock far, never dizzy; honey and frost still stop them.">Straw bullies fight back</button>
+                <button className={`chip ${pz.foe === "lobber" ? "on" : ""}`} aria-pressed={pz.foe === "lobber"} onClick={() => setPz({ ...pz, foe: "lobber" })} title="Straw lobbers stay put and lob an egg at the bird on their turn: high, and allowing for the wind. A roof over the bird catches it.">Straw lobbers throw back</button>
               </div>
               <label>
-                <span>{pz.foe ? "Bully" : "Dummy"} health: {pz.dummyHp}</span>
+                <span>{pz.foe === "bully" ? "Bully" : pz.foe === "lobber" ? "Lobber" : "Dummy"} health: {pz.dummyHp}</span>
                 <input type="range" min={20} max={150} step={10} value={pz.dummyHp} onChange={(e) => setPz({ ...pz, dummyHp: Number(e.target.value) })} />
               </label>
               <label>
