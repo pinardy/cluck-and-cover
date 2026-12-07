@@ -189,7 +189,7 @@ export function HowTo({ onClose }: { onClose(): void }) {
             <li><strong>Watching again:</strong> when a bird goes down, time slows for a moment (not with calm motion on), and at the end the result offers the battle’s best moment.</li>
             <li><strong>Advanced lessons:</strong> under Learn on the title screen, short lessons for brace, spin, twine, fury, the crop duster and more.</li>
             <li><strong>CPU personalities:</strong> each CPU squad plays its own way, shown by its name: reckless squads throw their best and don’t mind getting hurt, careful ones hate hurting themselves and dig in, and tricksters go for shoving birds off things.</li>
-            <li><strong>Where the CPU stands:</strong> it walks out of fires and off honey, steps back from the edge of the water, and stops short of any mine it would walk onto.</li>
+            <li><strong>Where the CPU stands:</strong> it walks out of fires and off honey, steps back from the edge of the water, and stops short of any mine it would walk onto. It lays mines of its own in your way: a shell mine that lands where you will walk, between you and it, is worth something to it even with nobody beside it yet.</li>
           </ul>
 
           <h3>Team battles</h3>

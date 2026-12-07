@@ -4,6 +4,7 @@ import { buildTurns, building } from "./core";
 import { farmEvent, moveHawk } from "./farmyard";
 import { withPerks, PERKS } from "./perks";
 import { explode } from "./shots";
+import { trapValue } from "./ai";
 import { HONEY, MUD, fillRect } from "./terrain";
 import { DRUM_H } from "./core";
 import { calm, drop, flatten, foe, make, run, throwAt, untilNextTurn } from "./testkit";
@@ -345,6 +346,33 @@ describe("the CPU and what is underfoot", () => {
     expect(m.mines).toHaveLength(1);
     expect(m.mines[0].trip).toBe(-1);
     expect(me.hp).toBe(me.maxHp);
+  });
+});
+
+describe("the CPU setting traps", () => {
+  const field = () => {
+    const m = calm("barnyard", {}, [["shelly"], ["dot"]]);
+    const floor = flatten(m);
+    const [me, them] = m.birds;
+    me.x = 300;
+    them.x = 900;
+    return { m, floor, me, them };
+  };
+
+  it("counts a mine lying on the other side's way to it as worth something, the more the nearer them", () => {
+    const { m, floor, me } = field();
+    const near = trapValue(m, me, 830, floor);
+    const far = trapValue(m, me, 780, floor);
+    expect(near).toBeGreaterThan(far);
+    expect(far).toBeGreaterThan(0);
+  });
+
+  it("but not one behind them, out of a turn's legs, or up where they will not walk, and one by its own bird counts against", () => {
+    const { m, floor, me, them } = field();
+    expect(trapValue(m, me, 1000, floor)).toBe(0);
+    expect(trapValue(m, me, them.x - them.def.stamina - 20, floor)).toBe(0);
+    expect(trapValue(m, me, 830, floor - 120)).toBe(0);
+    expect(trapValue(m, me, 320, floor)).toBeLessThan(0);
   });
 });
 
