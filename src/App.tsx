@@ -382,6 +382,7 @@ export default function App() {
               ? go({ at: "golf-battle", n: nextN(), bird: firstBird, mapId: decodeField(code).look, seed: holeSeed(code), field: code })
               : go({ at: "setup", mode: how === "hill" ? "hill" : "cpu", field: code, fromEditor: { name, code } })}
           onPuzzle={(code) => playPuzzle(shell, code, true)}
+          onWatch={(data, code) => go({ at: "replay", n: nextN(), data, back: { at: "editor", start: null, puzzle: code } })}
           puzzle={screen.puzzle}
           birds={[...ROSTER, ...extra]}
           onBack={() => (screen.puzzle !== undefined ? go({ at: "challenges" }) : home())}

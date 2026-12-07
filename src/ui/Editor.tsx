@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { COLS, FIELD_H, FIELD_W, MAPS, ROWS, WEAPONS, blankField, decodeField, decodePuzzle, encodeField, encodePuzzle, fieldRoom, type ChickenDef, type CustomField, type FieldThing, type Puzzle, type ThingKind } from "../game";
+import { COLS, FIELD_H, FIELD_W, MAPS, ROWS, WEAPONS, blankField, decodeField, decodePuzzle, encodeField, encodePuzzle, fieldRoom, puzzleChallenge, puzzleSetup, showMe, type Check, type ChickenDef, type CustomField, type FieldThing, type Puzzle, type ReplayData, type ThingKind, type Way } from "../game";
+import { checkElsewhere, type Checking } from "./checker";
 import { buildBackdrop } from "../render/backdrop";
 import { TINTS } from "./FieldThumb";
 
@@ -63,6 +64,8 @@ interface Props {
   onPlay(code: string, name: string, how: "battle" | "hill" | "golf"): void;
   /** Play a puzzle made here, and keep it. */
   onPuzzle(code: string): void;
+  /** Watch a way through a puzzle made here, then come back to it. */
+  onWatch(data: ReplayData, code: string): void;
   /** A puzzle to open for editing. */
   puzzle?: string;
   /** Birds that can be picked for a puzzle. */
@@ -77,7 +80,12 @@ const PLACES: { v: Place; label: string }[] = [
   { v: "drum", label: "Feed drum" },
 ];
 
-export function Editor({ start, saved: list, onSave, onDelete, onPlay, onPuzzle, puzzle: openPuzzle, birds, onBack }: Props) {
+/** How long "Check it" looks for a way through before giving up. */
+const CHECK_SECONDS = 30;
+
+type CheckState = { code: string } & ({ state: "looking" } | { state: "done"; check: Check } | { state: "failed" });
+
+export function Editor({ start, saved: list, onSave, onDelete, onPlay, onPuzzle, onWatch, puzzle: openPuzzle, birds, onBack }: Props) {
   const firstPuzzle = (() => {
     try {
       return openPuzzle ? decodePuzzle(openPuzzle) : null;
@@ -448,6 +456,39 @@ export function Editor({ start, saved: list, onSave, onDelete, onPlay, onPuzzle,
     );
   };
 
+  // Check it: a search for a way through, on a thread of its own. Its answer is for the puzzle as it
+  // was when asked; change the puzzle and the answer goes, and so does a search still running.
+  const [check, setCheck] = useState<CheckState | null>(null);
+  const checking = useRef<Checking | null>(null);
+  const stopChecking = () => {
+    checking.current?.cancel();
+    checking.current = null;
+  };
+  useEffect(() => stopChecking, []);
+  useEffect(() => {
+    if (check && check.code !== puzzleCode) {
+      stopChecking();
+      setCheck(null);
+    }
+  }, [puzzleCode, check]);
+  const startCheck = () => {
+    stopChecking();
+    const asked = puzzleCode;
+    const job = checkElsewhere(decodePuzzle(asked), asked, CHECK_SECONDS * 1000);
+    checking.current = job;
+    setCheck({ code: asked, state: "looking" });
+    job.result.then(
+      (found) => checking.current === job && setCheck({ code: asked, state: "done", check: found }),
+      () => checking.current === job && setCheck({ code: asked, state: "failed" }),
+    );
+  };
+  const watch = (way: Way) => {
+    const p = decodePuzzle(puzzleCode);
+    const c = { ...puzzleChallenge(p, puzzleCode), way };
+    const data = showMe(c, puzzleSetup(c, p));
+    if (data) onWatch(data, puzzleCode);
+  };
+
   return (
     <div className="setup editor">
       <header className="setup-head">
@@ -478,7 +519,7 @@ export function Editor({ start, saved: list, onSave, onDelete, onPlay, onPuzzle,
         </div>
         {mode === "puzzle" ? (
           <div className="puzzle-panel">
-            <p className="fine">Tap the field to put things down: your bird (★), straw dummies (× or, for bullies, !; tap one again to take it away) and feed drums (D). The player has to put every dummy down, or in the water.</p>
+            <p className="fine">Tap the field to put things down: your bird (★), straw dummies (×, or ! for bullies and ◠ for lobbers; tap one again to take it away) and feed drums (D). The player has to put every dummy down, or in the water. Check it looks for a way through.</p>
             <div className="seg" role="group" aria-label="What to put down">
               {PLACES.map((p) => (
                 <button key={p.v} className={`chip ${place === p.v ? "on" : ""}`} aria-pressed={place === p.v} onClick={() => setPlace(p.v)}>{p.label}</button>
@@ -521,6 +562,7 @@ export function Editor({ start, saved: list, onSave, onDelete, onPlay, onPuzzle,
                 <input value={pz.brief} maxLength={200} placeholder="Say how many dummies, and any clue" onChange={(e) => setPz({ ...pz, brief: e.target.value })} />
               </label>
             </div>
+            <CheckNote check={check} throws={pz.throws} onCancel={() => { stopChecking(); setCheck(null); }} onWatch={watch} />
           </div>
         ) : (
         <>
@@ -647,6 +689,7 @@ export function Editor({ start, saved: list, onSave, onDelete, onPlay, onPuzzle,
       {mode === "puzzle" ? (
         <footer className="setup-foot">
           <button className="big ghost" onClick={copyPuzzle}>Copy the puzzle code</button>
+          <button className="big ghost" onClick={startCheck} disabled={check?.state === "looking"} title={`Looks for a way through, for up to ${CHECK_SECONDS} seconds`}>Check it</button>
           <button className="big" onClick={() => onPuzzle(puzzleCode)}>Try the puzzle</button>
         </footer>
       ) : (
@@ -663,6 +706,39 @@ export function Editor({ start, saved: list, onSave, onDelete, onPlay, onPuzzle,
       </footer>
       )}
     </div>
+  );
+}
+
+/** What Check it has to say: still looking, a way through to watch, or none found (and why that may not be the last word). */
+function CheckNote({ check, throws, onCancel, onWatch }: { check: CheckState | null; throws: number; onCancel(): void; onWatch(way: Way): void }) {
+  if (!check) return null;
+  if (check.state === "looking") {
+    return (
+      <p className="fine check-note" role="status">
+        Looking for a way through (up to {CHECK_SECONDS} seconds)…{" "}
+        <button className="link" onClick={onCancel}>Stop</button>
+      </p>
+    );
+  }
+  if (check.state === "failed") return <p className="fine check-note error" role="status">This browser would not run the check. The puzzle can still be tried by hand.</p>;
+  const { way, stopped } = check.check;
+  if (way) {
+    const n = way.length;
+    const walks = way.some((w) => w[4]);
+    return (
+      <p className="fine check-note" role="status">
+        ✓ There is a way through in {n} throw{n === 1 ? "" : "s"}{walks ? ", with a walk first" : ""}
+        {n < throws ? `, fewer than the ${throws} allowed` : ""}.{" "}
+        <button className="link" onClick={() => onWatch(way)}>Show me</button>
+      </p>
+    );
+  }
+  return (
+    <p className="fine check-note" role="status">
+      {stopped
+        ? `No way through found in ${CHECK_SECONDS} seconds of looking. It may still be possible: the search gives up on hard ones.`
+        : "No way through found. The search tries every throw from where the bird stands, with or without a walk first, but not items, spin, jumps or tricks with time, so there may be a way it missed."}
+    </p>
   );
 }
 

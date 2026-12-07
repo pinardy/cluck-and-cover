@@ -6,7 +6,7 @@ import { CHARGE_TICKS } from "./weapons";
 // Proves a challenge can be won: tries throws from where the bird stands until one (or a run
 // of them) puts every dummy out. Used by the tests, not by the game.
 
-export interface Throw {
+interface Throw {
   facing: 1 | -1;
   aim: number;
   /** Ticks to hold fire for; the power is that over CHARGE_TICKS. */
@@ -132,7 +132,7 @@ function candidates(m: Match): Throw[] {
   return out;
 }
 
-export interface SolveOptions {
+interface SolveOptions {
   /** How many of the best throws to follow up at each step. */
   beam?: number;
   /** Also try walking somewhere first: much slower. */

@@ -1,7 +1,7 @@
 import { chickenById } from "./roster";
 import { challengeSetup, type Challenge } from "./challenges";
 import { ENGINE_VERSION, Recorder, type ReplayData } from "./replay";
-import { createMatch } from "./state";
+import { createMatch, type Setup } from "./state";
 import { walkFor } from "./solve";
 import { step } from "./step";
 import { NO_INPUT, type Input } from "./types";
@@ -12,10 +12,9 @@ import { NO_INPUT, type Input } from "./types";
 /** Ticks to let a turn play out before giving up on it. */
 const PATIENCE = 60 * 40;
 
-/** The challenge's way through, as a replay, or null if it has none. */
-export function showMe(c: Challenge): ReplayData | null {
+/** The challenge's way through, as a replay, or null if it has none. A puzzle passes its own setup, with its field. */
+export function showMe(c: Challenge, setup: Setup = challengeSetup(c)): ReplayData | null {
   if (!c.way) return null;
-  const setup = challengeSetup(c);
   const m = createMatch(setup);
   const team = m.birds[m.active].team;
   const rec = new Recorder();
