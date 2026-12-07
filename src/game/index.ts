@@ -11,7 +11,7 @@ export { peckTarget, twineHook } from "./moves";
 export { Cpu, PERSONALITIES, adaptAfter, skillAt, type Personality, type Skill } from "./ai";
 export { makeRandom } from "./rng";
 export { STAGES, ENDING, FARM_STAGES, FARM_ENDING, SQUAD_SIZE, stageSetup, starsFor, type Stage } from "./campaign";
-export { CHALLENGES, challengeById, challengeSetup, type Challenge } from "./challenges";
+export { CHALLENGES, challengeById, challengeSetup, targetOf, type Challenge } from "./challenges";
 export { showMe } from "./showme";
 export { dailyFor, dailyScore, today, newRun, waveSetup, waveSkill, WAVE_HEAL, SPUR_STAGES, SPUR_ENDING, newRoad, roadSetup, roadSkill, roadAfterWin, ROAD_LENGTH, type RoadRun, type Daily, type SurvivalRun } from "./modes";
 export { encodeField, decodeField, isFieldCode, blankField, COLS, ROWS, FIELD_W, FIELD_H, type CustomField, type FieldThing, type ThingKind } from "./field";

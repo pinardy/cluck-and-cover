@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CHALLENGES, WEAPONS, challengeById, challengeSetup, chickenById, decodePuzzle, puzzleChallenge, puzzleSetup, showMe, withPerks } from "../game";
+import { CHALLENGES, WEAPONS, challengeById, challengeSetup, chickenById, decodePuzzle, puzzleChallenge, puzzleSetup, showMe, targetOf, withPerks } from "../game";
 import { Battle } from "./Battle";
 import { FieldThumb } from "./FieldThumb";
 import { MapThumb } from "./MapThumb";
@@ -51,6 +51,7 @@ export function Challenges({ records, onPlay, onShowMe, onPuzzle, onMake, onForg
             const bird = withPerks(chickenById(c.bird), c.perks);
             const best = records.challenges[c.id];
             const shot = c.ammo > 0 ? WEAPONS[bird.signature] : WEAPONS.egg;
+            const target = targetOf(c);
             return (
               <li key={c.id}>
                 <button className={`trial-card ${best !== undefined ? "done" : ""}`} onClick={() => onPlay(c.id)}>
@@ -67,6 +68,12 @@ export function Challenges({ records, onPlay, onShowMe, onPuzzle, onMake, onForg
                       <ShotIcon kind={shot.kind} size={16} />
                       {c.ammo > 0 ? `${shot.name} ×${c.ammo}` : "Eggs only"}
                       {best !== undefined && <em>Best: {best} throw{best === 1 ? "" : "s"}</em>}
+                      {target < c.throws && (
+                        <em title={`It can be done in ${target} throw${target === 1 ? "" : "s"}, fewer than the ${c.throws} allowed.`}>
+                          Target: {target}
+                          {best !== undefined && best <= target && " 🎯"}
+                        </em>
+                      )}
                     </span>
                   </span>
                 </button>

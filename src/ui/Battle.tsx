@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { ENGINE_VERSION, WEAPONS, chickenById, type Challenge, type Recorder, type ItemId, type ReplayData, type Setup, type Skill, type Stage, type WeaponId } from "../game";
+import { ENGINE_VERSION, WEAPONS, chickenById, targetOf, type Challenge, type Recorder, type ItemId, type ReplayData, type Setup, type Skill, type Stage, type WeaponId } from "../game";
 import { squeeze } from "../codec";
 import type { Wire } from "../net";
 import { holdMusic } from "../music";
@@ -474,6 +474,9 @@ export function Battle({
             </>
           )}
           {trial.end === "lost" && <p>{challenge.hint}</p>}
+          {trial.end === "won" && targetOf(challenge) < challenge.throws && (
+            <p className="note">{trial.used <= targetOf(challenge) ? "🎯 On target: as few throws as it can be done in." : `It can be done in ${targetOf(challenge)}. Fancy another go?`}</p>
+          )}
           {trial.end !== "" && (
             <div className="actions">
               {trial.end === "won" && onPlay ? <button onClick={onPlay}>Next challenge</button> : <button onClick={onRematch}>Try again</button>}

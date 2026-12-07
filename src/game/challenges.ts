@@ -117,7 +117,7 @@ export const CHALLENGES: readonly Challenge[] = [
   },
   {
     id: "splash", name: "Splash",
-    way: [[1, 0.12, 94, 0], [1, 0, 44, 1], [1, 0.18, 94, 0]],
+    way: [[1, -0.02, 24, 1], [1, 0.46, 66, 0]],
     brief: "Three dummies on the jetty. Knock them all in. Three throws.",
     hint: "Rusty’s crow flies dead straight and shoves hard. Aim it low along the jetty.",
     bird: "rusty", ammo: 3, throws: 3, wind: 0, at: 300, dummies: [740, 800, 880], dummyHp: 50,
@@ -219,6 +219,9 @@ export const CHALLENGES: readonly Challenge[] = [
     }),
   },
 ];
+
+/** The fewest throws the challenge is known to take: its way through's. Can be fewer than it allows. */
+export const targetOf = (c: Challenge): number => c.way?.length ?? c.throws;
 
 export function challengeById(id: string): Challenge | undefined {
   return CHALLENGES.find((c) => c.id === id);
