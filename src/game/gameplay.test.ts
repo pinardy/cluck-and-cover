@@ -512,6 +512,16 @@ describe("the straw bully", () => {
     expect(stuck.bully.x).toBeGreaterThan(400 + 160 - stuck.bully.def.stamina / 2 - 4);
   });
 
+  it("hops out of a crater it cannot walk out of, when its bird is a way off", () => {
+    const { m, me, bully } = bullied(200);
+    // Sides too steep to walk up, but too low to be a wall in its face.
+    fillRect(m.terrain, bully.x - 24, bully.y, bully.x + 24, bully.y + 5, 0);
+    bully.y += 5;
+    step(m, { ...NO_INPUT, pass: true });
+    const seen = [...untilNextTurn(m), ...untilNextTurn(m)];
+    expect(seen.some((e) => e.type === "peck" && e.bird === bully.id && e.target === me.id)).toBe(true);
+  });
+
   it("is never dizzy from a hard hit", () => {
     const { m, bully } = bullied(300);
     drop(m, "egg", bully.x, bully.y - 12);

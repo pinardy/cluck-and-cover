@@ -452,9 +452,11 @@ function scripted(m: Match, b: Chicken): Input {
   if (b.def.script === "lobber") return b.vx === 0 ? lob(m, b, t, dir) : NO_INPUT;
   if (b.facing === dir && peckTarget(m, b) >= 0) return { ...NO_INPUT, melee: "peck" };
   if (m.stamina <= 0) return pass;
-  // A wall or a step just ahead: hop, unless that would carry it clean over its bird.
+  // A wall or a step just ahead, or a while trying without getting a step anywhere (sat in a
+  // crater, say): hop, unless that would carry it clean over its bird.
   const ahead = b.x + dir * (b.def.radius + 4);
-  const blocked = solidAt(m.terrain, ahead, b.y - 6) && b.vx === 0;
+  const stuck = m.phaseT > 20 && b.rest > 20;
+  const blocked = (stuck || solidAt(m.terrain, ahead, b.y - 6)) && b.vx === 0;
   return { ...NO_INPUT, move: dir, jump: blocked && b.facing === dir && Math.abs(t.x - b.x) > 120 };
 }
 

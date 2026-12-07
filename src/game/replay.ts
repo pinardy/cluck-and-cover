@@ -5,7 +5,7 @@ import { NO_INPUT, type Input, type ItemId } from "./types";
 // way every time. Inputs are kept compactly, and runs of the same input as one entry.
 
 /** Bumped whenever the engine changes how a battle plays, so an old replay is refused rather than played wrong. */
-export const ENGINE_VERSION = 10;
+export const ENGINE_VERSION = 11;
 
 /** One input, with only what is set. */
 interface Packed {
