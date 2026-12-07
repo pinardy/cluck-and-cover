@@ -101,17 +101,17 @@ export function stageBattles(from: number, to?: number) {
 /** The challenges whose searches take longest, proved in a file of their own so the CI shards come out even. */
 export const LONG_SEARCHES = ["musical-chairs", "minefield", "pincer"];
 
-/** Searches each challenge picked for a way through, so none of them is a trick; and one about the bird's own shot has none without it. */
+/**
+ * For each challenge picked that is about the bird's own shot: a search finds no way through
+ * without it (or, for one about its second shot, without that). That each can be won at all is
+ * shown in showme.test.ts, by playing its stored way through, which is far quicker than searching.
+ */
 export function challengeProofs(picked: (c: Challenge) => boolean) {
-  for (const c of CHALLENGES.filter(picked)) {
-    it(`"${c.name}" can be won in ${c.throws} throw${c.throws > 1 ? "s" : ""}`, () => {
+  for (const c of CHALLENGES.filter((c) => (c.needsShot || c.onlyAlt) && picked(c))) {
+    it(`"${c.name}" cannot be done without ${c.onlyAlt ? "the bird's second shot" : "the bird's own shot"}`, () => {
       const m = createMatch(challengeSetup(c));
       expect(m.birds.filter((b) => b.team === 1)).toHaveLength(c.dummies.length);
       expect(m.birds[m.active].team).toBe(0);
-      const way = solve(m, c.throws);
-      expect(way).not.toBeNull();
-      expect(way!.length).toBeLessThanOrEqual(c.throws);
-      // And one that is about the bird's own shot cannot be done with plain eggs.
       if (c.needsShot) expect(solve(createMatch(challengeSetup({ ...c, ammo: 0 })), c.throws)).toBeNull();
       if (c.onlyAlt) expect(solve(createMatch(challengeSetup({ ...c, perks: [] })), c.throws)).toBeNull();
     }, 120_000);

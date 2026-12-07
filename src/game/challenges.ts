@@ -6,8 +6,8 @@ import type { ItemId } from "./types";
 export type Way = [facing: 1 | -1, aim: number, hold: number, weapon: 0 | 1][];
 
 // Challenges: short puzzles on small fields of their own. One bird, a few throws, and some
-// straw dummies to put down or in the water. Each one is proved solvable by a search in the
-// tests (see solve.ts), so none of them is a trick.
+// straw dummies to put down or in the water. Each keeps a way through, found by a search (see
+// solve.ts), and the tests play it, so none of them is a trick.
 
 export interface Challenge {
   id: string;
