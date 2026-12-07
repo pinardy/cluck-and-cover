@@ -2,6 +2,7 @@ import { chickenById } from "./roster";
 import { challengeSetup, type Challenge } from "./challenges";
 import { ENGINE_VERSION, Recorder, type ReplayData } from "./replay";
 import { createMatch } from "./state";
+import { walkFor } from "./solve";
 import { step } from "./step";
 import { NO_INPUT, type Input } from "./types";
 
@@ -24,9 +25,10 @@ export function showMe(c: Challenge): ReplayData | null {
   };
   // What the dummies' side presses: nothing but pass (a straw bully or lobber goes its own way anyway).
   const others = () => press(m.phase === "turn" && m.birds[m.active].team !== team ? { ...NO_INPUT, pass: true } : NO_INPUT);
-  for (const [facing, aim, hold, weapon] of c.way) {
+  for (const [facing, aim, hold, weapon, walk] of c.way) {
     for (let i = 0; i < PATIENCE && m.phase !== "over" && !(m.phase === "turn" && m.birds[m.active].team === team); i++) others();
     if (m.phase === "over") break;
+    if (walk) walkFor(m, walk, press);
     press({ ...NO_INPUT, weapon, aimAt: { elevation: aim, facing } });
     for (let i = 0; i <= hold; i++) press({ ...NO_INPUT, fire: true });
     press(NO_INPUT);

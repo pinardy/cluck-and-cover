@@ -3,7 +3,8 @@ import { DEFAULT_RULES, type Setup } from "./state";
 import { AIR, HARD, SOIL, carve, fillBelow, fillRect } from "./terrain";
 import type { ItemId } from "./types";
 
-export type Way = [facing: 1 | -1, aim: number, hold: number, weapon: 0 | 1][];
+/** Each throw's facing, aim, ticks held and shot (0 egg, 1 signature), and ticks walked first, if any (less than 0 to the left). */
+export type Way = [facing: 1 | -1, aim: number, hold: number, weapon: 0 | 1, walk?: number][];
 
 // Challenges: short puzzles on small fields of their own. One bird, a few throws, and some
 // straw dummies to put down or in the water. Each keeps a way through, found by a search (see
@@ -33,13 +34,15 @@ export interface Challenge {
   drums?: number[];
   /** Cannot be done without the bird's signature shot (the tests prove this too). */
   needsShot?: boolean;
+  /** Cannot be done without walking somewhere first (the tests prove this too). */
+  needsWalk?: boolean;
   /** The bird's perks: "alt" for its second signature shot. */
   perks?: string[];
   /** Cannot be done with the bird's first signature shot either, only its second (the tests prove this too). */
   onlyAlt?: boolean;
   /** What the dummies are: straw dummies that stand there, straw bullies that come and peck, or straw lobbers that throw back. */
   foe?: "dummy" | "bully" | "lobber";
-  /** A way through, for "Show me": each throw's facing, aim, ticks held and shot (0 egg, 1 signature). Found by the solver; the tests play it. */
+  /** A way through, for "Show me". Found by the solver; the tests play it. */
   way?: Way;
   map: MapDef;
 }
@@ -182,7 +185,9 @@ export const CHALLENGES: readonly Challenge[] = [
     way: [[1, -0.2, 90, 1], [1, -0.4, 52, 0]],
     brief: "The bully is almost on top of Clover. Honey will not hold it back from here. Two throws.",
     hint: "A cold snap freezes a bird solid: on its next turn it cannot take a single step. It is Clover’s second shot.",
-    bird: "clover", perks: ["alt"], ammo: 1, throws: 2, wind: 0, at: 300, dummies: [362], dummyHp: 50, foe: "bully", needsShot: true, onlyAlt: true,
+    // Not marked as needing the cold snap: an egg at Clover's own feet digs a pit the bully drops into,
+    // just out of reach, and a second egg finishes it there. A fair way through too.
+    bird: "clover", perks: ["alt"], ammo: 1, throws: 2, wind: 0, at: 300, dummies: [362], dummyHp: 50, foe: "bully",
     map: field("ch-cold", "winter", 850, (t) => {
       fillBelow(t, (x) => (x < 288 ? H : flat(640)(x)), SOIL);
     }),
@@ -229,6 +234,18 @@ export const CHALLENGES: readonly Challenge[] = [
     map: field("ch-crossfire", "haystacks", 850, (t) => {
       const hill = (x: number, at: number) => 40 * Math.exp(-(((x - at) / 70) ** 2));
       fillBelow(t, (x) => flat(640)(x) - hill(x, 300) - hill(x, 1100), SOIL);
+    }),
+  },
+  {
+    id: "take-cover", name: "Take cover",
+    way: [[1, 0.22, 90, 0, 96], [1, 0.18, 96, 0]],
+    brief: "One egg from the straw lobber and Dot is done, and it takes two of hers to put it down. Two throws.",
+    hint: "The lobber throws high, at wherever Dot stands, and never minds what is in the way. Walk under the shelter before you throw.",
+    bird: "dot", ammo: 0, throws: 2, wind: 0, at: 250, dummies: [820], dummyHp: 50, hp: 30, foe: "lobber", needsWalk: true,
+    map: field("ch-cover", "henhouse", 850, (t) => {
+      fillBelow(t, flat(640), SOIL);
+      // The shelter: a roof on its own, high enough to walk under.
+      fillRect(t, 400, 530, 540, 544, HARD);
     }),
   },
 ];

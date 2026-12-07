@@ -107,17 +107,19 @@ export const LONG_SEARCHES = ["musical-chairs", "minefield", "pincer"];
 
 /**
  * For each challenge picked that is about the bird's own shot: a search finds no way through
- * without it (or, for one about its second shot, without that). That each can be won at all is
+ * without it (or, for one about its second shot, without that; for one about walking, without
+ * walking anywhere first). That each can be won at all is
  * shown in showme.test.ts, by playing its stored way through, which is far quicker than searching.
  */
 export function challengeProofs(picked: (c: Challenge) => boolean) {
-  for (const c of CHALLENGES.filter((c) => (c.needsShot || c.onlyAlt) && picked(c))) {
-    it(`"${c.name}" cannot be done without ${c.onlyAlt ? "the bird's second shot" : "the bird's own shot"}`, () => {
+  for (const c of CHALLENGES.filter((c) => (c.needsShot || c.onlyAlt || c.needsWalk) && picked(c))) {
+    it(`"${c.name}" cannot be done without ${c.needsWalk ? "a walk first" : c.onlyAlt ? "the bird's second shot" : "the bird's own shot"}`, () => {
       const m = createMatch(challengeSetup(c));
       expect(m.birds.filter((b) => b.team === 1)).toHaveLength(c.dummies.length);
       expect(m.birds[m.active].team).toBe(0);
       if (c.needsShot) expect(solve(createMatch(challengeSetup({ ...c, ammo: 0 })), c.throws)).toBeNull();
       if (c.onlyAlt) expect(solve(createMatch(challengeSetup({ ...c, perks: [] })), c.throws)).toBeNull();
+      if (c.needsWalk) expect(solve(createMatch(challengeSetup(c)), c.throws)).toBeNull();
     }, 120_000);
   }
 }
